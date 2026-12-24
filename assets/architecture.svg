@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" role="img" aria-labelledby="air-arch-title air-arch-desc">
+  <title id="air-arch-title">Air.rs v2.1.0 Workspace Architecture</title>
+  <desc id="air-arch-desc">Three-tier architecture of Air.rs showing CLI, 10-view TUI with Place, Connect, Tune, Drafters, and zero-config HF Download, HTTP/TLS server with OpenAI Chat, Responses, and Anthropic Messages routes, C/Python bindings, and G1–G7 benchmark oracles driving the focal execution engine alongside context and packed BF16/Q8_0 multimodal engines, all backed by model primitives including diffusion/flow pipelines, six quantization kernel families, and the focal hardware abstraction layer.</desc>
+
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#A0A4B0"/>
+    </marker>
+    <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#E74D07"/>
+    </marker>
+    <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#60A5FA"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1000" height="560" rx="12" fill="#181820"/>
+  <rect x="0.5" y="0.5" width="999" height="559" rx="11.5" fill="none" stroke="#323240" stroke-width="1"/>
+
+  <!-- Header -->
+  <rect x="24" y="24" width="4" height="44" rx="2" fill="#E74D07"/>
+  <text x="40" y="34" fill="#F57C20" font-size="8" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" letter-spacing="0.16em">AIR.RS v2.1.0 · SYSTEM ARCHITECTURE</text>
+  <text x="40" y="56" fill="#F8F8F8" font-size="20" font-weight="700" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif">Zero-Config, Hardware-Native Inference Stack</text>
+  <text x="40" y="72" fill="#A0A4B0" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">11 crates · 10-view TUI · prefill_v3 + mmap Q4/MoE · 7 Cached Mixers · G1–G7</text>
+
+  <!-- Tier Zones (z-order: background -> zones -> arrows -> nodes) -->
+  <!-- Zone 1: Interfaces & Oracles -->
+  <rect x="24" y="96" width="880" height="112" rx="8" fill="rgba(248,248,248,0.025)" stroke="rgba(248,248,248,0.12)" stroke-width="0.8"/>
+  <rect x="40" y="100" width="156" height="12" rx="2" fill="#181820"/>
+  <text x="118" y="109" fill="#8E93A4" font-size="7" font-weight="500" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">INTERFACES &amp; ORACLES</text>
+
+  <!-- Zone 2: Orchestration & Context -->
+  <rect x="24" y="236" width="880" height="112" rx="8" fill="rgba(248,248,248,0.025)" stroke="rgba(248,248,248,0.12)" stroke-width="0.8"/>
+  <rect x="40" y="240" width="176" height="12" rx="2" fill="#181820"/>
+  <text x="128" y="249" fill="#8E93A4" font-size="7" font-weight="500" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">ORCHESTRATION &amp; CONTEXT</text>
+
+  <!-- Zone 3: Primitives, Codecs & Hardware -->
+  <rect x="24" y="376" width="880" height="112" rx="8" fill="rgba(248,248,248,0.025)" stroke="rgba(248,248,248,0.12)" stroke-width="0.8"/>
+  <rect x="40" y="380" width="118" height="12" rx="2" fill="#181820"/>
+  <text x="99" y="389" fill="#8E93A4" font-size="7" font-weight="500" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.10em">CORE · CODECS · HAL</text>
+
+  <!-- Connectors (drawn before nodes; orthogonal r=8 elbows, fanned ports >=12px apart) -->
+  <!-- 1. air-cli -> air-engine -->
+  <path d="M 168,192 V 214 Q 168,222 176,222 H 400 Q 408,222 408,230 V 268" fill="none" stroke="#A0A4B0" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <!-- 2. air-server/ffi/py -> air-engine (link blue: external HTTP/C/Python boundary) -->
+  <line x1="464" y1="192" x2="464" y2="268" stroke="#60A5FA" stroke-width="1.4" marker-end="url(#arrow-link)"/>
+  <!-- 3. air-bench -> air-engine (dashed verification flow) -->
+  <path d="M 760,192 V 214 Q 760,222 752,222 H 528 Q 520,222 520,230 V 268" fill="none" stroke="#A0A4B0" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+  <!-- 4. air-bench -> air-hal (outer right rail, dashed G1 kernel probe) -->
+  <path d="M 876,160 H 928 Q 936,160 936,168 V 432 Q 936,440 928,440 H 876" fill="none" stroke="#A0A4B0" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+  <!-- 5. air-engine -> air-ice (accent: active KV/context path) -->
+  <line x1="348" y1="300" x2="284" y2="300" stroke="#E74D07" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+  <!-- 6. air-engine -> air-mie -->
+  <line x1="580" y1="300" x2="644" y2="300" stroke="#A0A4B0" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <!-- 7. air-ice -> air-core -->
+  <line x1="168" y1="332" x2="168" y2="408" stroke="#A0A4B0" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <!-- 8. air-engine -> air-core -->
+  <path d="M 408,332 V 354 Q 408,362 400,362 H 236 Q 228,362 228,370 V 408" fill="none" stroke="#A0A4B0" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <!-- 9. air-engine -> air-uqe (accent: quantized compute path) -->
+  <line x1="464" y1="332" x2="464" y2="408" stroke="#E74D07" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+  <!-- 10. air-engine -> air-hal (accent: primary hardware dispatch) -->
+  <path d="M 520,332 V 354 Q 520,362 528,362 H 692 Q 700,362 700,370 V 408" fill="none" stroke="#E74D07" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+  <!-- 11. air-hal -> air-uqe (kernel codec binding) -->
+  <line x1="644" y1="440" x2="580" y2="440" stroke="#A0A4B0" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <!-- Arrow Labels (opaque #181820 mask, >=6px visible gap from connector stroke) -->
+  <!-- Label 1: RUN (above y=222 -> mask y=200..212, gap=10px) -->
+  <rect x="272" y="200" width="32" height="12" rx="2" fill="#181820"/>
+  <text x="288" y="209" fill="#A0A4B0" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">RUN</text>
+  <!-- Label 2: API (right of x=464 -> mask x=472..504, gap=8px) -->
+  <rect x="472" y="216" width="32" height="12" rx="2" fill="#181820"/>
+  <text x="488" y="225" fill="#60A5FA" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">API</text>
+  <!-- Label 3: G2–G5 (above y=222 -> mask y=200..212, gap=10px) -->
+  <rect x="616" y="200" width="48" height="12" rx="2" fill="#181820"/>
+  <text x="640" y="209" fill="#A0A4B0" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">G2–G5</text>
+  <!-- Label 4: G1 (right of x=936 -> mask x=944..972, gap=8px) -->
+  <rect x="944" y="294" width="28" height="12" rx="2" fill="#181820"/>
+  <text x="958" y="303" fill="#A0A4B0" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">G1</text>
+  <!-- Label 5: KV (above y=300 -> mask y=280..292, gap=8px) -->
+  <rect x="302" y="280" width="28" height="12" rx="2" fill="#181820"/>
+  <text x="316" y="289" fill="#F57C20" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">KV</text>
+  <!-- Label 6: MEDIA (above y=300 -> mask y=280..292, gap=8px) -->
+  <rect x="590" y="280" width="44" height="12" rx="2" fill="#181820"/>
+  <text x="612" y="289" fill="#A0A4B0" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">MEDIA</text>
+  <!-- Label 7: CACHE (left of x=168 -> mask x=116..160, gap=8px) -->
+  <rect x="116" y="356" width="44" height="12" rx="2" fill="#181820"/>
+  <text x="138" y="365" fill="#A0A4B0" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">TYPES</text>
+  <!-- Label 8: MMAP (above y=362 -> mask y=340..352, gap=10px) -->
+  <rect x="296" y="340" width="44" height="12" rx="2" fill="#181820"/>
+  <text x="318" y="349" fill="#A0A4B0" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">MMAP</text>
+  <!-- Label 9: Q4/F5 (right of x=464 -> mask x=472..516, gap=8px) -->
+  <rect x="472" y="376" width="44" height="12" rx="2" fill="#181820"/>
+  <text x="494" y="385" fill="#F57C20" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">Q4/F5</text>
+  <!-- Label 10: DISPATCH (above y=362 -> mask y=340..352, gap=10px) -->
+  <rect x="580" y="340" width="64" height="12" rx="2" fill="#181820"/>
+  <text x="612" y="349" fill="#F57C20" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">DISPATCH</text>
+  <!-- Label 11: KERNELS (above y=440 -> mask y=420..432, gap=8px) -->
+  <rect x="584" y="420" width="56" height="12" rx="2" fill="#181820"/>
+  <text x="612" y="429" fill="#A0A4B0" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">KERNELS</text>
+
+  <!-- Nodes Row 1 (y=128, h=64) -->
+  <!-- 1. air-cli -->
+  <rect x="52" y="128" width="232" height="64" rx="6" fill="#181820"/>
+  <rect x="52" y="128" width="232" height="64" rx="6" fill="#22222D" stroke="#3E3E50" stroke-width="1"/>
+  <rect x="60" y="134" width="44" height="12" rx="2" fill="none" stroke="#8E93A4" stroke-width="0.8"/>
+  <text x="82" y="143" fill="#A0A4B0" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CLI/TUI</text>
+  <text x="168" y="162" fill="#F8F8F8" font-size="13" font-weight="600" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" text-anchor="middle">CLI &amp; 10-View TUI</text>
+  <text x="168" y="179" fill="#A0A4B0" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">Download · Place · Drafters</text>
+
+  <!-- 2. air-server / air-ffi / air-python -->
+  <rect x="348" y="128" width="232" height="64" rx="6" fill="#181820"/>
+  <rect x="348" y="128" width="232" height="64" rx="6" fill="rgba(96,165,250,0.08)" stroke="#60A5FA" stroke-width="1"/>
+  <rect x="356" y="134" width="28" height="12" rx="2" fill="none" stroke="#60A5FA" stroke-width="0.8"/>
+  <text x="370" y="143" fill="#60A5FA" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+  <text x="464" y="162" fill="#F8F8F8" font-size="13" font-weight="600" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" text-anchor="middle">Server &amp; Bindings</text>
+  <text x="464" y="179" fill="#A0A4B0" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">Chat · .uqe · Msg · Py/C</text>
+
+  <!-- 3. air-bench -->
+  <rect x="644" y="128" width="232" height="64" rx="6" fill="#181820"/>
+  <rect x="644" y="128" width="232" height="64" rx="6" fill="#22222D" stroke="#4ADE80" stroke-width="1"/>
+  <rect x="652" y="134" width="32" height="12" rx="2" fill="none" stroke="#4ADE80" stroke-width="0.8"/>
+  <text x="668" y="143" fill="#4ADE80" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">GATE</text>
+  <text x="760" y="162" fill="#F8F8F8" font-size="13" font-weight="600" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" text-anchor="middle">Bench &amp; Oracles</text>
+  <text x="760" y="179" fill="#A0A4B0" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">air-bench · G1–G7 gates</text>
+
+  <!-- Nodes Row 2 (y=268, h=64) -->
+  <!-- 4. air-ice -->
+  <rect x="52" y="268" width="232" height="64" rx="6" fill="#181820"/>
+  <rect x="52" y="268" width="232" height="64" rx="6" fill="#22222D" stroke="#3E3E50" stroke-width="1"/>
+  <rect x="60" y="274" width="28" height="12" rx="2" fill="none" stroke="#8E93A4" stroke-width="0.8"/>
+  <text x="74" y="283" fill="#A0A4B0" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">ICE</text>
+  <text x="168" y="302" fill="#F8F8F8" font-size="13" font-weight="600" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" text-anchor="middle">Context Engine</text>
+  <text x="168" y="319" fill="#A0A4B0" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">KV·GDN·M2·SConv·MLA·RWKV</text>
+
+  <!-- 5. air-engine (FOCAL #1) -->
+  <rect x="348" y="268" width="232" height="64" rx="6" fill="#181820"/>
+  <rect x="348" y="268" width="232" height="64" rx="6" fill="rgba(231,77,7,0.12)" stroke="#E74D07" stroke-width="1.5"/>
+  <rect x="356" y="274" width="40" height="12" rx="2" fill="none" stroke="#F57C20" stroke-width="0.8"/>
+  <text x="376" y="283" fill="#F57C20" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">FOCAL</text>
+  <text x="464" y="302" fill="#F8F8F8" font-size="13" font-weight="600" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" text-anchor="middle">Execution Engine</text>
+  <text x="464" y="319" fill="#F8F8F8" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">prefill_v3 · 3D MoE mmap</text>
+
+  <!-- 6. air-mie -->
+  <rect x="644" y="268" width="232" height="64" rx="6" fill="#181820"/>
+  <rect x="644" y="268" width="232" height="64" rx="6" fill="#22222D" stroke="#3E3E50" stroke-width="1"/>
+  <rect x="652" y="274" width="28" height="12" rx="2" fill="none" stroke="#8E93A4" stroke-width="0.8"/>
+  <text x="666" y="283" fill="#A0A4B0" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">MIE</text>
+  <text x="760" y="302" fill="#F8F8F8" font-size="13" font-weight="600" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" text-anchor="middle">Multimodal Engine</text>
+  <text x="760" y="319" fill="#A0A4B0" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">PNG/JPG · BF16/Q8 mmproj</text>
+
+  <!-- Nodes Row 3 (y=408, h=64) -->
+  <!-- 7. air-core -->
+  <rect x="52" y="408" width="232" height="64" rx="6" fill="#181820"/>
+  <rect x="52" y="408" width="232" height="64" rx="6" fill="#22222D" stroke="#3E3E50" stroke-width="1"/>
+  <rect x="60" y="414" width="32" height="12" rx="2" fill="none" stroke="#8E93A4" stroke-width="0.8"/>
+  <text x="76" y="423" fill="#A0A4B0" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">ARCH</text>
+  <text x="168" y="442" fill="#F8F8F8" font-size="13" font-weight="600" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" text-anchor="middle">Model Core</text>
+  <text x="168" y="459" fill="#A0A4B0" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">ArchSpec · Diffusion · Hub</text>
+
+  <!-- 8. air-uqe -->
+  <rect x="348" y="408" width="232" height="64" rx="6" fill="#181820"/>
+  <rect x="348" y="408" width="232" height="64" rx="6" fill="#22222D" stroke="#3E3E50" stroke-width="1"/>
+  <rect x="356" y="414" width="28" height="12" rx="2" fill="none" stroke="#8E93A4" stroke-width="0.8"/>
+  <text x="370" y="423" fill="#A0A4B0" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">UQE</text>
+  <text x="464" y="442" fill="#F8F8F8" font-size="13" font-weight="600" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" text-anchor="middle">Quant Kernels</text>
+  <text x="464" y="459" fill="#A0A4B0" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">F1–F6 · Q4/IQ/FP8/PTQ1_0</text>
+
+  <!-- 9. air-hal (FOCAL #2) -->
+  <rect x="644" y="408" width="232" height="64" rx="6" fill="#181820"/>
+  <rect x="644" y="408" width="232" height="64" rx="6" fill="rgba(231,77,7,0.12)" stroke="#E74D07" stroke-width="1.5"/>
+  <rect x="652" y="414" width="40" height="12" rx="2" fill="none" stroke="#F57C20" stroke-width="0.8"/>
+  <text x="672" y="423" fill="#F57C20" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">FOCAL</text>
+  <text x="760" y="442" fill="#F8F8F8" font-size="13" font-weight="600" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" text-anchor="middle">Hardware Layer</text>
+  <text x="760" y="459" fill="#F8F8F8" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">VRAM · CPU · RAM · NVMe</text>
+
+  <!-- Legend Strip (outside diagram zones) -->
+  <line x1="24" y1="504" x2="976" y2="504" stroke="rgba(248,248,248,0.12)" stroke-width="0.8"/>
+  <text x="24" y="532" fill="#8E93A4" font-size="8" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" letter-spacing="0.14em">LEGEND</text>
+
+  <rect x="92" y="522" width="16" height="12" rx="3" fill="rgba(231,77,7,0.12)" stroke="#E74D07" stroke-width="1.2"/>
+  <text x="116" y="532" fill="#A0A4B0" font-size="9" font-family="ui-sans-serif, system-ui, sans-serif">Focal path</text>
+
+  <rect x="196" y="522" width="16" height="12" rx="3" fill="rgba(96,165,250,0.08)" stroke="#60A5FA" stroke-width="1"/>
+  <text x="220" y="532" fill="#A0A4B0" font-size="9" font-family="ui-sans-serif, system-ui, sans-serif">API / FFI boundary</text>
+
+  <rect x="340" y="522" width="16" height="12" rx="3" fill="#22222D" stroke="#4ADE80" stroke-width="1"/>
+  <text x="364" y="532" fill="#A0A4B0" font-size="9" font-family="ui-sans-serif, system-ui, sans-serif">Parity / G1 gate</text>
+
+  <line x1="472" y1="528" x2="500" y2="528" stroke="#E74D07" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+  <text x="508" y="532" fill="#A0A4B0" font-size="9" font-family="ui-sans-serif, system-ui, sans-serif">Hot runtime flow</text>
+
+  <line x1="612" y1="528" x2="640" y2="528" stroke="#A0A4B0" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+  <text x="648" y="532" fill="#A0A4B0" font-size="9" font-family="ui-sans-serif, system-ui, sans-serif">Oracle probe</text>
+
+  <text x="976" y="532" fill="#8A8F9E" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end">Obsidian #181820 · Flame #E74D07 · Ember #F57C20</text>
+</svg>
+

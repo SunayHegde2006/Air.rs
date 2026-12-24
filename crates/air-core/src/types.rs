@@ -7,8 +7,10 @@ pub type TokenId = u32;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum DType {
     F32,
+    F64,
     F16,
     BF16,
+    I64,
     I32,
     I16,
     I8,
@@ -31,9 +33,21 @@ pub enum DType {
     Q5_K_S,
     Q5_K_L,
     IQ1_S,
+    IQ1_M,
     IQ2_XXS,
     IQ3_XXS,
     IQ4_XS,
+    IQ4_NL,
+    Q1_0,
+    Q1_0_g128,
+    PTQ1_0,
+    PQ2_0,
+    TQ1_0,
+    TQ2_0,
+    NVFP4,
+    MXFP4,
+    MXFP6,
+    MXFP8,
     FP8_E4M3,
     FP8_E5M2,
     BitNetB158,
@@ -44,11 +58,10 @@ pub enum DType {
 impl DType {
     pub fn element_size_bytes(&self) -> usize {
         match self {
+            DType::F64 | DType::I64 => 8,
             DType::F32 | DType::I32 => 4,
             DType::F16 | DType::BF16 | DType::I16 => 2,
-            DType::I8 | DType::U8 | DType::FP8_E4M3 | DType::FP8_E5M2 => 1,
-            DType::Q4_0 | DType::Q4_1 | DType::Q4_K_M | DType::Q4_K_S | DType::Q4_K_L => 1,
-            DType::Q8_0 | DType::Q8_K => 1,
+            DType::I8 | DType::U8 | DType::FP8_E4M3 | DType::FP8_E5M2 | DType::MXFP8 => 1,
             _ => 1,
         }
     }

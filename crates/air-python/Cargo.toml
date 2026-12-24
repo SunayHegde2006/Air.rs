@@ -4,14 +4,20 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Python bindings (PyO3/maturin) for Air.rs — published to PyPI as air-rs"
+publish = false
 
 [lib]
 name = "air_rs"
 crate-type = ["cdylib"]
 
+[features]
+default = []
+extension-module = ["pyo3/extension-module"]
+
 [dependencies]
-air-core = { path = "../air-core" }
-air-engine = { path = "../air-engine" }
-air-server = { path = "../air-server" }
+air-core = { version = "2.1.0", path = "../air-core" }
+air-engine = { version = "2.1.0", path = "../air-engine" }
+air-server = { version = "2.1.0", path = "../air-server" }
 pyo3 = { workspace = true }
 tokio.workspace = true

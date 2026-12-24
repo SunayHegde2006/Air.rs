@@ -1,0 +1,30 @@
+{
+  "ffn": "GeGlu",
+  "flags": [
+    "TIED_EMBEDDINGS",
+    "QK_NORM"
+  ],
+  "gate": "None",
+  "kv_sharing": {
+    "Grouped": 2
+  },
+  "layer_pattern": {
+    "Periodic": {
+      "global_at": 5,
+      "period": 6
+    }
+  },
+  "logit_xform": "None",
+  "mixer": {
+    "SlidingWindow": {
+      "window": 32
+    }
+  },
+  "norm": "RmsNormZeroCentered",
+  "norm_place": "Sandwich",
+  "position": {
+    "Rope": {
+      "theta": 1000000.0
+    }
+  }
+}

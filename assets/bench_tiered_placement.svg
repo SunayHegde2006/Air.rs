@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="472" viewBox="0 0 1000 472" role="img" aria-labelledby="tp-title tp-desc">
+  <title id="tp-title">Air.rs Heterogeneous Tiered Placement Proof</title>
+  <desc id="tp-desc">Measured Ryzen 5 7600 CPU SIMD cold expert execution plus real RTX 3060 D2H and H2D activation round-trip latency versus PCIe weight streaming, alongside analytical 32K KV cache VRAM footprint modeled with Zipf skew 1.1.</desc>
+  <rect width="1000" height="472" rx="12" fill="#181820"/>
+  <rect x="0.5" y="0.5" width="999" height="471" rx="11.5" fill="none" stroke="#323240" stroke-width="1"/>
+  <rect x="24" y="24" width="4" height="44" rx="2" fill="#E74D07"/>
+  <text x="40" y="34" fill="#F57C20" font-size="8" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" letter-spacing="0.16em">AIR.RS v2.1.0 · MEASURED MICROBENCH vs ANALYTICAL MODEL</text>
+  <text x="40" y="56" fill="#F8F8F8" font-size="19" font-weight="700" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif">Right Component on Right Hardware (VRAM · CPU · RAM · NVMe)</text>
+  <text x="40" y="72" fill="#A0A4B0" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">Left: MEASURED (RTX 3060 · 244.2× mmap cut · prefill_v3 + 15/15 Q4) · Right: SIMULATED (Zipf 1.1)</text>
+  <rect x="24" y="96" width="444" height="308" rx="8" fill="#22222D" stroke="#4ADE80" stroke-width="0.9"/>
+  <text x="44" y="122" fill="#F8F8F8" font-size="12" font-weight="600" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif">MEASURED · Cold Expert (2.65 MiB Q4) Latency</text>
+  <text x="44" y="138" fill="#4ADE80" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">Includes real 4 KiB f16 D2H+H2D activation round-trip</text>
+  <text x="44" y="166" fill="#F8F8F8" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">PCIe weight H2D only (meas.)</text>
+  <rect x="44" y="174" width="276" height="20" rx="4" fill="#181820"/>
+  <rect x="44" y="174" width="240.0" height="20" rx="4" fill="#60A5FA"/>
+  <text x="332" y="188" fill="#60A5FA" font-size="9.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">0.296 ms</text>
+  <text x="44" y="218" fill="#F8F8F8" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">Act. RT + 3×SIMD SwiGLU (est.)</text>
+  <rect x="44" y="226" width="276" height="20" rx="4" fill="#181820"/>
+  <rect x="44" y="226" width="218.7" height="20" rx="4" fill="#F57C20"/>
+  <text x="332" y="240" fill="#F57C20" font-size="9.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">0.270 ms</text>
+  <text x="44" y="270" fill="#F8F8F8" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">CPU SIMD 1-proj (meas.)</text>
+  <rect x="44" y="278" width="276" height="20" rx="4" fill="#181820"/>
+  <rect x="44" y="278" width="60.2" height="20" rx="4" fill="#4ADE80"/>
+  <text x="332" y="292" fill="#4ADE80" font-size="9.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">0.074 ms</text>
+  <text x="44" y="322" fill="#F8F8F8" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">4 KiB f16 D2H+H2D RT (meas.)</text>
+  <rect x="44" y="330" width="276" height="20" rx="4" fill="#181820"/>
+  <rect x="44" y="330" width="38.1" height="20" rx="4" fill="#A78BFA"/>
+  <text x="332" y="344" fill="#A78BFA" font-size="9.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">0.047 ms</text>
+  <text x="44" y="384" fill="#4ADE80" font-size="8.0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">244.2× less f32 RAM · prefill_v3 + 15/15 Q4 decode</text>
+  <rect x="488" y="96" width="488" height="308" rx="8" fill="#22222D" stroke="#F57C20" stroke-width="0.9"/>
+  <text x="508" y="122" fill="#F8F8F8" font-size="12" font-weight="600" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif">ANALYTICAL · 32K KV VRAM &amp; Real Act. PCIe/tok</text>
+  <text x="508" y="138" fill="#F57C20" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">NOT live 35B/671B weights · modeled from arch dims + Zipf(1.1)</text>
+  <text x="508" y="180" fill="#F8F8F8" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">Qwen4-35B-A3B</text>
+  <rect x="630" y="166" width="128.8" height="7" rx="2" fill="#6B7280"/>
+  <rect x="630" y="175" width="33.0" height="7" rx="2" fill="#F57C20"/>
+  <rect x="630" y="184" width="19.8" height="7" rx="2" fill="#E74D07"/>
+  <text x="960" y="178" fill="#4ADE80" font-size="8.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end">0.02 GB</text>
+  <text x="960" y="190" fill="#A0A4B0" font-size="7.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end">0.17 MB/t</text>
+  <text x="508" y="224" fill="#F8F8F8" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">Gemma-4-26B-A4B</text>
+  <rect x="630" y="210" width="138.1" height="7" rx="2" fill="#6B7280"/>
+  <rect x="630" y="219" width="69.1" height="7" rx="2" fill="#F57C20"/>
+  <rect x="630" y="228" width="55.9" height="7" rx="2" fill="#E74D07"/>
+  <text x="960" y="222" fill="#4ADE80" font-size="8.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end">0.11 GB</text>
+  <text x="960" y="234" fill="#A0A4B0" font-size="7.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end">0.07 MB/t</text>
+  <text x="508" y="268" fill="#F8F8F8" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">Bonsai-2.5-27B</text>
+  <rect x="630" y="254" width="139.6" height="7" rx="2" fill="#6B7280"/>
+  <rect x="630" y="263" width="43.8" height="7" rx="2" fill="#F57C20"/>
+  <rect x="630" y="272" width="30.6" height="7" rx="2" fill="#E74D07"/>
+  <text x="960" y="266" fill="#4ADE80" font-size="8.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end">0.04 GB</text>
+  <text x="960" y="278" fill="#A0A4B0" font-size="7.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end">0.00 MB/t</text>
+  <text x="508" y="312" fill="#F8F8F8" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">DeepSeek-V3</text>
+  <rect x="630" y="298" width="218.3" height="7" rx="2" fill="#6B7280"/>
+  <rect x="630" y="307" width="154.4" height="7" rx="2" fill="#F57C20"/>
+  <rect x="630" y="316" width="48.1" height="7" rx="2" fill="#E74D07"/>
+  <text x="960" y="310" fill="#4ADE80" font-size="8.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end">0.08 GB</text>
+  <text x="960" y="322" fill="#A0A4B0" font-size="7.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end">1.67 MB/t</text>
+  <text x="508" y="356" fill="#F8F8F8" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">Llama-3.1-8B</text>
+  <rect x="630" y="342" width="139.6" height="7" rx="2" fill="#6B7280"/>
+  <rect x="630" y="351" width="75.7" height="7" rx="2" fill="#F57C20"/>
+  <rect x="630" y="360" width="62.5" height="7" rx="2" fill="#E74D07"/>
+  <text x="960" y="354" fill="#4ADE80" font-size="8.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end">0.15 GB</text>
+  <text x="960" y="366" fill="#A0A4B0" font-size="7.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end">0.00 MB/t</text>
+  <text x="508" y="384" fill="#A0A4B0" font-size="8.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">PRs with real 35B/27B/26B runs welcome (see README!)</text>
+  <line x1="24" y1="420" x2="976" y2="420" stroke="rgba(248,248,248,0.12)" stroke-width="0.8"/>
+  <text x="24" y="446" fill="#8E93A4" font-size="8" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" letter-spacing="0.14em">LEGEND</text>
+  <rect x="92" y="437" width="14" height="10" rx="2" fill="#6B7280"/>
+  <text x="112" y="446" fill="#A0A4B0" font-size="9" font-family="ui-sans-serif, system-ui, sans-serif">Naive FP16 (all layers)</text>
+  <rect x="256" y="437" width="14" height="10" rx="2" fill="#F57C20"/>
+  <text x="276" y="446" fill="#A0A4B0" font-size="9" font-family="ui-sans-serif, system-ui, sans-serif">Strata-style INT8 (0-KV hybrid)</text>
+  <rect x="468" y="437" width="14" height="10" rx="2" fill="#E74D07"/>
+  <text x="488" y="446" fill="#A0A4B0" font-size="9" font-family="ui-sans-serif, system-ui, sans-serif">Air.rs TurboQuant + DuoAttn + MLA latent</text>
+  <text x="976" y="446" fill="#8A8F9E" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end">placement_proof · honest split</text>
+</svg>

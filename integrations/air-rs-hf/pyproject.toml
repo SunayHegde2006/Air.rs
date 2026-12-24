@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "air-rs-hf"
+version = "2.1.0"
+description = "HuggingFace transformers AutoModelForCausalLM & AutoTokenizer wrapper backed by Air.rs"
+requires-python = ">=3.11"
+license = { text = "MIT OR Apache-2.0" }
+dependencies = [
+    "air-rs>=2.0.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["air_rs_hf*"]

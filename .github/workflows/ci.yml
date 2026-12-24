@@ -1,0 +1,175 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  oracle-integrity:
+    name: Oracle Integrity
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify protected oracle paths unmodified
+        run: |
+          P='^(tests/fixtures/|\.automation/(oracles|peaks\.toml|policy\.yaml|baselines)|\.github/workflows/)'
+          BASE_REF="origin/${GITHUB_BASE_REF:-main}"
+          git fetch origin "${GITHUB_BASE_REF:-main}" --depth=1
+          if git diff --name-only "${BASE_REF}...HEAD" | grep -Eq "$P"; then
+            echo "::error::protected path modified"
+            exit 1
+          fi
+
+  hygiene:
+    name: Hygiene (fmt, clippy, deny)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-08-01
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run cargo-deny
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-08-01
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run workspace unit and integration tests
+        run: cargo test --workspace
+
+      - name: Run G5 safety fuzz harness (10,000 iterations)
+        run: cargo test -p air-core --test fuzz_safety -- --nocapture
+
+  benchmark-sanity:
+    name: Benchmark Sanity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-08-01
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run air-bench sanity pass
+        run: cargo run --release -p air-bench
+
+      - name: Validate benchmark JSON output
+        run: |
+          python3 - <<'PY'
+          import json, math
+          from pathlib import Path
+          data = json.loads(Path("kernel_profile.json").read_text(encoding="utf-8"))
+          kernels = data.get("kernels", [])
+          assert len(kernels) > 0, "expected non-empty kernels list"
+          for k in kernels:
+              avg_us = float(k["avg_us"])
+              assert math.isfinite(avg_us) and avg_us > 0.0, f"invalid avg_us in {k['name']}"
+          print(f"BENCHMARK_SANITY_OK ({len(kernels)} kernels)")
+          PY
+
+  golden-logits:
+    name: G2 Golden Logits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-08-01
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install oracle Python dependencies
+        run: pip install --no-cache-dir numpy
+
+      - name: Run G2 fixture & pure-reference oracle verification
+        run: python3 .automation/oracles/g2_verify.py --self-check
+
+      - name: Run G2 Rust forward equivalence verification
+        run: |
+          if [ -f crates/air-engine/examples/g2_check.rs ]; then
+            python3 .automation/oracles/g2_verify.py
+          else
+            cargo test -p air-core --test core_tests
+          fi
+
+  python-api:
+    name: Python API & Integrations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-08-01
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install maturin and test tools
+        run: pip install --no-cache-dir maturin pytest pyyaml
+
+      - name: Build Python wheel
+        run: maturin build --release --manifest-path crates/air-python/Cargo.toml --out dist
+
+      - name: Install wheel and smoke-test inference
+        run: |
+          pip install --force-reinstall dist/*.whl
+          python3 - <<'PY'
+          import air_rs
+          eng = air_rs.Engine("mock.gguf", vocab_size=256)
+          out = eng.generate("hello", 4)
+          assert "token_" in out, f"unexpected output: {out}"
+          print("PYTHON_API_OK:", out)
+          PY
+
+      - name: Run autonomous loop self-check & integration tests
+        run: python3 .automation/agent_loop.py --self-check

@@ -1,0 +1,128 @@
+name: Auto Release
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      force_rc:
+        description: "Force RC canary tag even before 14-day cadence"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  auto-release:
+    name: Cadence Check, Changelog, Version Sync & RC Tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-08-01
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install pyyaml and git-cliff
+        run: |
+          pip install --no-cache-dir pyyaml
+          cargo install git-cliff --locked
+
+      - name: Check release cadence & feature parity (policy.yaml)
+        id: cadence
+        run: |
+          python3 - <<'PY'
+          import os, subprocess, time, yaml
+          from pathlib import Path
+
+          policy = yaml.safe_load(Path(".automation/policy.yaml").read_text(encoding="utf-8"))
+          cadence_days = int(policy["release"]["cadence_days"])
+          required_features = policy["release"]["feature_parity_check"]["required_features"]
+
+          # Verify feature parity symbols exist across workspace crates before releasing
+          haystack = ""
+          for p in Path("crates").rglob("*.rs"):
+              haystack += p.read_text(encoding="utf-8", errors="ignore").lower()
+          feature_markers = {
+              "gated_deltanet": "gateddeltanet",
+              "safetensors_loader": "safetensor",
+              "multi_lora": "lora",
+              "tls_https": "rustls",
+              "ternary_utwf": "ternary",
+              "radix_prefix_cache": "radix",
+          }
+          missing = [f for f in required_features if feature_markers.get(f, f) not in haystack]
+          if missing:
+              raise SystemExit(f"Feature parity check failed; missing: {missing}")
+
+          # Check elapsed days since last non-RC tag
+          tags = subprocess.run(
+              ["git", "tag", "--sort=-creatordate"],
+              capture_output=True, text=True, check=True
+          ).stdout.splitlines()
+          last_tag = next((t for t in tags if t.startswith("v") and "-rc" not in t), None)
+          due = True
+          if last_tag:
+              ts = int(subprocess.run(
+                  ["git", "log", "-1", "--format=%ct", last_tag],
+                  capture_output=True, text=True, check=True
+              ).stdout.strip())
+              age_days = (time.time() - ts) / 86400.0
+              due = age_days >= cadence_days
+              print(f"Last release tag {last_tag} age={age_days:.1f}d (cadence={cadence_days}d)")
+          else:
+              print("No previous stable v* tag found; cadence due.")
+
+          force = os.environ.get("FORCE_RC", "false").lower() == "true"
+          should_release = due or force
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"should_release={'true' if should_release else 'false'}\n")
+          PY
+        env:
+          FORCE_RC: ${{ inputs.force_rc }}
+
+      - name: Sync workspace & integration versions and generate changelog
+        if: steps.cadence.outputs.should_release == 'true'
+        id: prepare
+        run: |
+          python3 - <<'PY'
+          import os, re, tomllib
+          from pathlib import Path
+
+          cargo = tomllib.loads(Path("Cargo.toml").read_text(encoding="utf-8"))
+          version = cargo["workspace"]["package"]["version"]
+          for pyproj in sorted(Path("integrations").glob("*/pyproject.toml")):
+              text = pyproj.read_text(encoding="utf-8")
+              updated = re.sub(r'(?m)^version\s*=\s*"[^"]+"', f'version = "{version}"', text, count=1)
+              if updated != text:
+                  pyproj.write_text(updated, encoding="utf-8")
+                  print(f"Synced {pyproj} -> {version}")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"version={version}\n")
+          PY
+          git-cliff --output CHANGELOG.md || true
+
+      - name: Commit synced metadata & push RC canary tag
+        if: steps.cadence.outputs.should_release == 'true'
+        run: |
+          RC_TAG="v${{ steps.prepare.outputs.version }}-rc.$(date -u +%Y%m%d%H%M)"
+          git config user.name "air-rs-bot"
+          git config user.email "air-rs-bot@users.noreply.github.com"
+          if [ -n "$(git status --porcelain)" ]; then
+            git add Cargo.toml CHANGELOG.md integrations/*/pyproject.toml
+            git commit -m "chore(release): prepare ${RC_TAG}"
+            git push origin HEAD:main
+          fi
+          git tag -a "$RC_TAG" -m "Canary release ${RC_TAG}"
+          git push origin "$RC_TAG"

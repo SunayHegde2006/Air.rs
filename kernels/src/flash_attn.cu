@@ -7,8 +7,6 @@
 #include <math.h>
 
 #define HEAD_DIM 64
-#define BLOCK_M 64
-#define BLOCK_N 64
 
 __global__ void flash_attention_2_decode(
     const half* __restrict__ Q,       // [batch_size, num_heads, 1, HEAD_DIM]
@@ -20,45 +18,55 @@ __global__ void flash_attention_2_decode(
 ) {
     const int tid = threadIdx.x;
     const int head_idx = blockIdx.x;
-    
+    const int warp_id = tid >> 5;
+    const int lane_id = tid & 31;
+
     const half* q_ptr = Q + head_idx * HEAD_DIM;
     const half* k_ptr = K_cache + head_idx * seq_len * HEAD_DIM;
     const half* v_ptr = V_cache + head_idx * seq_len * HEAD_DIM;
     half* o_ptr = O + head_idx * HEAD_DIM;
-    
-    // Read query component
+
+    __shared__ float s_warp[2]; // HEAD_DIM=64 -> 2 warps
+
     float q_val = (tid < HEAD_DIM) ? __half2float(q_ptr[tid]) : 0.0f;
-    
+
     float m_prev = -1e20f;
     float l_prev = 0.0f;
     float acc_o = 0.0f;
-    
+
     for (int t = 0; t < seq_len; t++) {
-        // Compute S = Q * K^T * sm_scale
+        // Compute S = Q * K^T * sm_scale across all HEAD_DIM (2 warps)
         float k_val = (tid < HEAD_DIM) ? __half2float(k_ptr[t * HEAD_DIM + tid]) : 0.0f;
         float dot = q_val * k_val;
-        
-        // Warp reduction for dot product
-        for (int mask = 16; mask > 0; mask /= 2) {
+
+        #pragma unroll
+        for (int mask = 16; mask > 0; mask >>= 1) {
             dot += __shfl_xor_sync(0xffffffff, dot, mask);
         }
-        float s_val = dot * sm_scale;
-        
+        if (lane_id == 0 && warp_id < 2) {
+            s_warp[warp_id] = dot;
+        }
+        __syncthreads();
+
+        float full_dot = s_warp[0] + s_warp[1];
+        float s_val = full_dot * sm_scale;
+
         // Online softmax update
         float m_curr = fmaxf(m_prev, s_val);
-        float alpha = expf(m_prev - m_curr);
+        float alpha = (l_prev > 0.0f) ? expf(m_prev - m_curr) : 0.0f;
         float p_val = expf(s_val - m_curr);
-        
+
         l_prev = l_prev * alpha + p_val;
-        
-        // Accumulate V
+
         float v_val = (tid < HEAD_DIM) ? __half2float(v_ptr[t * HEAD_DIM + tid]) : 0.0f;
         acc_o = acc_o * alpha + p_val * v_val;
         m_prev = m_curr;
+
+        __syncthreads();
     }
-    
-    if (tid < HEAD_DIM && l_prev > 0.0f) {
-        o_ptr[tid] = __float2half(acc_o / l_prev);
+
+    if (tid < HEAD_DIM) {
+        o_ptr[tid] = (l_prev > 0.0f) ? __float2half(acc_o / l_prev) : __float2half(0.0f);
     }
 }
 
@@ -68,6 +76,7 @@ extern "C" {
         float sm_scale, int batch_size, int num_heads, int seq_len, cudaStream_t stream
     ) {
         int total_heads = batch_size * num_heads;
+        if (total_heads <= 0) return;
         flash_attention_2_decode<<<total_heads, HEAD_DIM, 0, stream>>>(
             (const half*)Q, (const half*)K_cache, (const half*)V_cache,
             (half*)O, sm_scale, seq_len

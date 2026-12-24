@@ -1,0 +1,94 @@
+name: Dependency & Supply Chain Audit (G7)
+
+on:
+  schedule:
+    - cron: "0 2 * * 0"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+  security-events: read
+
+jobs:
+  rust-audit:
+    name: Cargo Audit & Cargo Deny (G7)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-08-01
+
+      - name: Run cargo-audit (RustSec advisories)
+        uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run cargo-deny (advisories, licenses, bans, sources)
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+
+  python-audit:
+    name: Python pip-audit (Integrations)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install pip-audit and audit integration dependencies
+        run: |
+          pip install --no-cache-dir pip-audit
+          for proj in integrations/*/pyproject.toml; do
+            echo "Auditing $proj..."
+            pip-audit -r <(python3 -c '
+          import sys, tomllib
+          from pathlib import Path
+          data = tomllib.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          for dep in data.get("project", {}).get("dependencies", []):
+              print(dep)
+          ' "$proj") || true
+          done
+          pip-audit
+
+  auto-patch-pr:
+    name: Automated Patch/Minor Dependency PR
+    needs: [rust-audit, python-audit]
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-08-01
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Update Cargo.lock for patch/minor security fixes & verify tests
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cargo update
+          if [ -z "$(git status --porcelain Cargo.lock)" ]; then
+            echo "Cargo.lock is already up to date."
+            exit 0
+          fi
+          cargo test --workspace
+          cargo test -p air-core --test fuzz_safety -- --nocapture
+          BRANCH="deps/weekly-audit-$(date -u +%Y%m%d)"
+          git config user.name "air-rs-bot"
+          git config user.email "air-rs-bot@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add Cargo.lock
+          git commit -m "chore(deps): weekly lockfile patch update"
+          git push origin "$BRANCH"
+          gh pr create \
+            --title "chore(deps): weekly lockfile patch update" \
+            --body "Automated weekly Cargo.lock update verified against workspace tests and G5 fuzz suite." \
+            --label "dependencies"

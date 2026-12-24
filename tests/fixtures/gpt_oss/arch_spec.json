@@ -1,0 +1,37 @@
+{
+  "ffn": {
+    "MoeTopK": {
+      "k": 2,
+      "n_experts": 4,
+      "router": "Softmax"
+    }
+  },
+  "flags": [],
+  "gate": "None",
+  "kv_sharing": {
+    "Grouped": 2
+  },
+  "layer_pattern": {
+    "Explicit": [
+      {
+        "SlidingWindow": {
+          "window": 8
+        }
+      },
+      "Sdpa"
+    ]
+  },
+  "logit_xform": "None",
+  "mixer": {
+    "SlidingWindow": {
+      "window": 8
+    }
+  },
+  "norm": "RmsNorm",
+  "norm_place": "Pre",
+  "position": {
+    "Rope": {
+      "theta": 150000.0
+    }
+  }
+}

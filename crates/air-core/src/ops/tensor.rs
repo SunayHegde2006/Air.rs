@@ -44,6 +44,13 @@ impl Tensor {
                 actual: vec![],
             });
         }
-        Ok(bytemuck::cast_slice(self.data_bytes()))
+        let bytes = self.data_bytes();
+        if bytes.is_empty() {
+            return Ok(&[]);
+        }
+        bytemuck::try_cast_slice(bytes).map_err(|_| AirError::InvalidShape {
+            expected: vec![],
+            actual: vec![],
+        })
     }
 }

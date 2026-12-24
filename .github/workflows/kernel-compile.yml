@@ -1,0 +1,82 @@
+name: Kernel Compile
+
+on:
+  pull_request:
+    paths:
+      - "kernels/**"
+  push:
+    branches: [main]
+    paths:
+      - "kernels/**"
+
+jobs:
+  cuda-ptx:
+    name: CUDA NVCC PTX (compute_80 + compute_90)
+    runs-on: ubuntu-latest
+    container:
+      image: nvidia/cuda:12.6.0-devel-ubuntu22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile all CUDA kernels to compute_80 & compute_90 PTX and verify with ptxas
+        run: |
+          mkdir -p /tmp/ptx_out
+          shopt -s nullglob
+          CU_FILES=(kernels/src/*.cu kernels/src/reference/*.cu)
+          test ${#CU_FILES[@]} -gt 0
+          for cu in "${CU_FILES[@]}"; do
+            stem="$(basename "$cu" .cu)"
+            nvcc -arch=compute_80 -ptx "$cu" -o "/tmp/ptx_out/${stem}_c80.ptx" -O3 --use_fast_math
+            ptxas -arch=sm_80 "/tmp/ptx_out/${stem}_c80.ptx" -o "/tmp/ptx_out/${stem}_c80.cubin"
+            nvcc -arch=compute_90 -ptx "$cu" -o "/tmp/ptx_out/${stem}_c90.ptx" -O3 --use_fast_math
+            ptxas -arch=sm_90 "/tmp/ptx_out/${stem}_c90.ptx" -o "/tmp/ptx_out/${stem}_c90.cubin"
+            echo "OK: $cu (compute_80 + compute_90)"
+          done
+
+  metal:
+    name: Metal Shader Compile (macOS xcrun)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile Metal shaders with xcrun metal
+        run: |
+          mkdir -p /tmp/metal_out
+          shopt -s nullglob
+          METAL_FILES=(kernels/src/metal/*.metal)
+          if [ ${#METAL_FILES[@]} -eq 0 ]; then
+            echo "No .metal shader sources found under kernels/src/metal/."
+            exit 0
+          fi
+          AIR_FILES=()
+          for f in "${METAL_FILES[@]}"; do
+            base="$(basename "$f" .metal)"
+            xcrun -sdk macosx metal -c "$f" -o "/tmp/metal_out/${base}.air"
+            AIR_FILES+=("/tmp/metal_out/${base}.air")
+          done
+          xcrun -sdk macosx metallib "${AIR_FILES[@]}" -o /tmp/metal_out/air_kernels.metallib
+          echo "METAL_OK"
+
+  wgsl:
+    name: WGSL Shader Validation (naga)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-08-01
+
+      - name: Install naga-cli
+        run: cargo install naga-cli --locked
+
+      - name: Validate all WGSL shaders
+        run: |
+          shopt -s nullglob
+          WGSL_FILES=(kernels/src/*.wgsl)
+          test ${#WGSL_FILES[@]} -gt 0
+          for w in "${WGSL_FILES[@]}"; do
+            echo "Validating $w..."
+            naga "$w"
+          done
+          echo "WGSL_OK"

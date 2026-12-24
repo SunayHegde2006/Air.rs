@@ -1,0 +1,8 @@
+# Protected oracle, fixture, baseline, policy, and workflow paths.
+# Automated agents must not modify these paths; owner review required.
+tests/fixtures/**          @SunayHegde2006
+.automation/oracles/**     @SunayHegde2006
+.automation/peaks.toml     @SunayHegde2006
+.automation/policy.yaml    @SunayHegde2006
+.automation/baselines/**   @SunayHegde2006
+.github/workflows/**       @SunayHegde2006

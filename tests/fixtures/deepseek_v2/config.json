@@ -1,0 +1,23 @@
+{
+  "architectures": [
+    "DeepseekV2ForCausalLM"
+  ],
+  "attention_bias": false,
+  "hidden_act": "silu",
+  "hidden_size": 64,
+  "intermediate_size": 128,
+  "kv_lora_rank": 32,
+  "max_position_embeddings": 128,
+  "model_type": "deepseek_v2",
+  "num_attention_heads": 4,
+  "num_hidden_layers": 2,
+  "num_key_value_heads": 4,
+  "q_lora_rank": 32,
+  "qk_nope_head_dim": 8,
+  "qk_rope_head_dim": 8,
+  "rms_norm_eps": 1e-06,
+  "rope_theta": 10000.0,
+  "tie_word_embeddings": false,
+  "v_head_dim": 8,
+  "vocab_size": 256
+}

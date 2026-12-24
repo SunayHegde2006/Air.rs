@@ -1,0 +1,102 @@
+name: Autonomous Engineering Loop
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  agent-loop:
+    name: Ingest, Prioritize, Sandbox & Gate (G1-G7)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-08-01
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies and cargo-audit/cargo-deny
+        run: |
+          pip install --no-cache-dir pyyaml numpy
+          cargo install cargo-audit cargo-deny --locked
+
+      - name: Verify policy & autonomous loop self-checks
+        run: python3 .automation/agent_loop.py --self-check
+
+      - name: Ingest telemetry signals & prioritize work queue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/agent-signals
+          gh issue list --state open --limit 50 --json number,title,labels,comments > /tmp/agent-signals/issues.json || echo "[]" > /tmp/agent-signals/issues.json
+          cargo audit --json > /tmp/agent-signals/rustsec.json || true
+          ARGS=(--github-issues /tmp/agent-signals/issues.json --rustsec /tmp/agent-signals/rustsec.json)
+          if [ -f kernel_profile.json ]; then
+            ARGS+=(--nightly-perf kernel_profile.json)
+          fi
+          python3 .automation/agent_loop.py "${ARGS[@]}" | tee /tmp/agent-signals/prioritized.json
+
+      - name: Enforce G2, G5, and G7 sandbox gates
+        run: |
+          python3 .automation/oracles/g2_verify.py --self-check
+          bash .automation/oracles/run_fuzz.sh
+          cargo deny check
+
+      - name: Enforce protected path policy before PR or escalation
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          P='^(tests/fixtures/|\.automation/(oracles|peaks\.toml|policy\.yaml|baselines)|\.github/workflows/)'
+          CHANGED="$(git status --porcelain | awk '{print $2}')"
+          if [ -z "$CHANGED" ]; then
+            echo "No sandbox changes generated; loop cycle complete."
+            exit 0
+          fi
+          if printf '%s\n' "$CHANGED" | grep -Eq "$P"; then
+            echo "::error::agent attempted modification to protected path"
+            git checkout -- .
+            gh issue create \
+              --title "Autonomous loop halted: protected path violation" \
+              --body "Sandbox attempted to modify a protected oracle/workflow path and was reverted." \
+              --label "escalation"
+            exit 1
+          fi
+          OPEN_AUTO_PRS="$(gh pr list --state open --label auto-agent --json number --jq 'length')"
+          if [ "${OPEN_AUTO_PRS:-0}" -ge 3 ]; then
+            echo "Budget guard: max_open_auto_prs (3) reached; pausing PR creation."
+            exit 0
+          fi
+          BRANCH="auto/loop-$(date -u +%Y%m%d-%H%M%S)"
+          git config user.name "air-rs-bot"
+          git config user.email "air-rs-bot@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add -A
+          git commit -m "chore(auto): prioritized loop update"
+          git push origin "$BRANCH"
+          gh pr create \
+            --title "chore(auto): prioritized loop update" \
+            --body "Automated PR generated after passing G2/G5/G7 sandbox gates and policy.yaml checks." \
+            --label "auto-agent"
+
+      - name: Upload prioritized signal queue
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-loop-signals
+          path: /tmp/agent-signals/prioritized.json
+          if-no-files-found: ignore

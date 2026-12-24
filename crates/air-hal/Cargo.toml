@@ -4,13 +4,11 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Hardware Abstraction Layer (CUDA zero-toolkit PTX, ROCm, Metal, wgpu, CPU AVX-512F/AVX2/NEON) for Air.rs"
 
 [dependencies]
-air-core = { path = "../air-core" }
-air-uqe = { path = "../air-uqe" }
-bytemuck.workspace = true
+air-core = { version = "2.1.0", path = "../air-core" }
+air-uqe = { version = "2.1.0", path = "../air-uqe" }
 half.workspace = true
-thiserror.workspace = true
-tracing.workspace = true
 libloading.workspace = true
 wgpu.workspace = true

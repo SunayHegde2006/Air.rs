@@ -4,15 +4,21 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "OpenAI- and Anthropic-compatible HTTP/HTTPS (rustls) inference and embeddings server for Air.rs"
 
 [dependencies]
-air-core = { path = "../air-core" }
-air-engine = { path = "../air-engine" }
+air-core = { version = "2.1.0", path = "../air-core" }
+air-engine = { version = "2.1.0", path = "../air-engine" }
 tokio.workspace = true
 axum.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
 futures-util = "0.3"
-tokio-stream = "0.1"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+rustls-pki-types = "1"
 
+[dev-dependencies]
+tower = "0.5"
+http-body-util = "0.1"

@@ -1,11 +1,7 @@
-pub mod deepseek;
-pub mod llama;
 pub mod moe;
-pub mod qwen;
+pub mod primitives;
 pub mod rope;
 
-pub use deepseek::*;
-pub use llama::*;
 pub use moe::*;
-pub use qwen::*;
+pub use primitives::*;
 pub use rope::*;

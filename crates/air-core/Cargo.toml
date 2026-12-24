@@ -4,13 +4,15 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Core ArchSpec primitives, model loaders, tokenizers, SIMD forward engine, and Hub client for Air.rs"
 
 [dependencies]
 bytemuck.workspace = true
 half.workspace = true
 thiserror.workspace = true
-tracing.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 reqwest.workspace = true
-toml = "0.8"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

@@ -1,10 +1,4 @@
-pub fn apply_rope(
-    q: &mut [f32],
-    k: &mut [f32],
-    head_dim: usize,
-    pos: usize,
-    rope_theta: f32,
-) {
+pub fn apply_rope(q: &mut [f32], k: &mut [f32], head_dim: usize, pos: usize, rope_theta: f32) {
     let half_dim = head_dim / 2;
 
     for i in 0..half_dim {

@@ -1,0 +1,49 @@
+{
+  "ffn": {
+    "MoeTopK": {
+      "k": 2,
+      "n_experts": 4,
+      "router": "Softmax"
+    }
+  },
+  "flags": [
+    "QK_NORM"
+  ],
+  "gate": "None",
+  "kv_sharing": {
+    "Grouped": 2
+  },
+  "layer_pattern": {
+    "Explicit": [
+      {
+        "SlidingWindow": {
+          "window": 16
+        }
+      },
+      {
+        "SlidingWindow": {
+          "window": 16
+        }
+      },
+      {
+        "SlidingWindow": {
+          "window": 16
+        }
+      },
+      "Sdpa"
+    ]
+  },
+  "logit_xform": "None",
+  "mixer": {
+    "SlidingWindow": {
+      "window": 16
+    }
+  },
+  "norm": "RmsNorm",
+  "norm_place": "Pre",
+  "position": {
+    "Rope": {
+      "theta": 1000000.0
+    }
+  }
+}

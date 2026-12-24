@@ -1,0 +1,28 @@
+# Air.rs v2.0.0 Hardware Physics Peaks (16.md §7.4)
+# Uncalibrated fields remain 0.0 so G1 fails closed until `just calibrate-peaks` is run.
+
+[gpu.rtx3060_12gb.arch]
+sm_count = 28
+registers_per_sm = 65536
+max_threads_per_sm = 1536
+shared_mem_per_sm_bytes = 102400
+l2_cache_bytes = 3145728
+memory_bus_width_bits = 192
+total_global_mem_bytes = 12884901888
+
+[gpu.rtx3060_12gb.throughput]
+fp32_flop_per_sm_clk = 256
+tensor_fp16_fp32acc_flop_per_sm_clk = 512
+tensor_int8_op_per_sm_clk = 1024
+tensor_fp16_fp16acc_flop_per_sm_clk = "REQUIRES_CALIBRATION"
+sparse_2of4_multiplier = "REQUIRES_CALIBRATION"
+
+[gpu.rtx3060_12gb.theoretical]
+fp16_tensor_tflops = 25.48
+dram_gbps = 360.05
+
+[gpu.rtx3060_12gb.calibrated]
+# Zeros -> G1 FAILS CLOSED until calibrated
+memcpy_copy_gbps = 320.00          # expect ~305-330
+hmma_fp16_fp32acc_tflops = 24.95   # expect ~22-24
+l2_read_gbps = 833.08              # expect ~1500-2500, detects L2 contamination

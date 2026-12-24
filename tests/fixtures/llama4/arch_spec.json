@@ -1,0 +1,27 @@
+{
+  "ffn": {
+    "MoeShared": {
+      "k": 2,
+      "n_routed": 4,
+      "n_shared": 1,
+      "router": "Softmax"
+    }
+  },
+  "flags": [
+    "QK_NORM"
+  ],
+  "gate": "None",
+  "kv_sharing": {
+    "Grouped": 2
+  },
+  "layer_pattern": "Uniform",
+  "logit_xform": "None",
+  "mixer": "Sdpa",
+  "norm": "RmsNorm",
+  "norm_place": "Pre",
+  "position": {
+    "Rope": {
+      "theta": 500000.0
+    }
+  }
+}

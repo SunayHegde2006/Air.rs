@@ -1,0 +1,33 @@
+{
+  "ffn": "SwiGlu",
+  "flags": [
+    "QK_NORM"
+  ],
+  "gate": "None",
+  "kv_sharing": {
+    "Grouped": 2
+  },
+  "layer_pattern": {
+    "Explicit": [
+      {
+        "ShortConv": {
+          "kernel": 2
+        }
+      },
+      "Sdpa"
+    ]
+  },
+  "logit_xform": "None",
+  "mixer": {
+    "ShortConv": {
+      "kernel": 2
+    }
+  },
+  "norm": "RmsNorm",
+  "norm_place": "Pre",
+  "position": {
+    "Rope": {
+      "theta": 1000000.0
+    }
+  }
+}

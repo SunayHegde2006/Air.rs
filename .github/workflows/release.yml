@@ -1,0 +1,279 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  ptx:
+    name: Compile Portable CUDA PTX (compute_80 + compute_90)
+    runs-on: ubuntu-latest
+    container:
+      image: nvidia/cuda:12.6.0-devel-ubuntu22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Python 3
+        run: apt-get update && apt-get install -y --no-install-recommends python3
+
+      - name: Build compute_80 & compute_90 PTX bundles
+        run: |
+          mkdir -p kernels/ptx
+          python3 - <<'PY'
+          import subprocess, sys
+          from pathlib import Path
+
+          src_dir = Path("kernels/src")
+          ref_dir = src_dir / "reference"
+          cu_files = sorted(src_dir.glob("*.cu")) + (sorted(ref_dir.glob("*.cu")) if ref_dir.exists() else [])
+          assert cu_files, "no CUDA kernel sources found"
+
+          for arch in ("compute_80", "compute_90"):
+              sm = arch.replace("compute_", "sm_")
+              ptx_parts = []
+              header = []
+              seen_extern = set()
+              for idx, cu in enumerate(cu_files):
+                  out_ptx = Path("kernels/ptx") / f"{cu.stem}_{arch}.ptx"
+                  subprocess.run(
+                      ["nvcc", f"-arch={arch}", "-ptx", str(cu), "-o", str(out_ptx), "-O3", "--use_fast_math"],
+                      check=True,
+                  )
+                  body = []
+                  in_header = True
+                  for line in out_ptx.read_text(encoding="utf-8").splitlines():
+                      s = line.strip()
+                      if in_header and (s == "" or s.startswith("//") or s.startswith(".version") or s.startswith(".target") or s.startswith(".address_size")):
+                          if idx == 0 and s and not s.startswith("//"):
+                              header.append(line)
+                          continue
+                      in_header = False
+                      if s.startswith(".extern "):
+                          if s not in seen_extern:
+                              seen_extern.add(s)
+                              body.append(line)
+                          continue
+                      body.append(line)
+                  ptx_parts.append(f"// --- {out_ptx.name} ---\n" + "\n".join(body))
+
+              bundle = Path("kernels/ptx") / f"{arch}.ptx"
+              bundle.write_text("\n".join(header) + "\n\n" + "\n\n".join(ptx_parts) + "\n", encoding="utf-8")
+              cubin_tmp = Path("kernels/ptx") / f".{arch}.cubin"
+              try:
+                  subprocess.run(["ptxas", f"-arch={sm}", str(bundle), "-o", str(cubin_tmp)], check=True)
+              finally:
+                  if cubin_tmp.exists():
+                      cubin_tmp.unlink()
+              print(f"Verified {bundle} ({bundle.stat().st_size} bytes)")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ptx-bundle
+          path: |
+            kernels/ptx/compute_80.ptx
+            kernels/ptx/compute_90.ptx
+
+  metallib:
+    name: Compile Metal Kernel Library
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile Metal shaders with xcrun
+        run: |
+          mkdir -p kernels/precompiled
+          shopt -s nullglob
+          metal_files=(kernels/src/metal/*.metal)
+          if [ ${#metal_files[@]} -gt 0 ]; then
+            air_files=()
+            for f in "${metal_files[@]}"; do
+              base="$(basename "$f" .metal)"
+              xcrun -sdk macosx metal -c "$f" -o "kernels/precompiled/${base}.air"
+              air_files+=("kernels/precompiled/${base}.air")
+            done
+            xcrun -sdk macosx metallib "${air_files[@]}" -o kernels/precompiled/air_kernels.metallib
+            rm -f kernels/precompiled/*.air
+          else
+            echo "No .metal kernel files present; skipping metallib compilation."
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: metallib-bundle
+          path: kernels/precompiled/
+          if-no-files-found: ignore
+
+  wheels:
+    name: Build Wheel (${{ matrix.label }})
+    needs: [ptx, metallib]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: linux-x86_64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            manylinux: manylinux_2_28
+          - label: linux-aarch64
+            os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            manylinux: manylinux_2_28
+          - label: macos-universal2
+            os: macos-14
+            target: universal2-apple-darwin
+            manylinux: ""
+          - label: windows-x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            manylinux: ""
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ptx-bundle
+          path: kernels/ptx
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: metallib-bundle
+          path: kernels/precompiled
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-08-01
+          targets: ${{ matrix.target == 'universal2-apple-darwin' && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.target }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build Python wheel with maturin
+        uses: PyO3/maturin-action@v1
+        with:
+          command: build
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --manifest-path crates/air-python/Cargo.toml --target ${{ matrix.target }} --out dist
+
+      - name: Enforce max wheel size (< 95 MB, G6)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          max_bytes = 95 * 1024 * 1024
+          wheels = list(Path("dist").glob("*.whl"))
+          assert wheels, "no wheels produced in dist/"
+          for w in wheels:
+              sz = w.stat().st_size
+              print(f"Wheel {w.name}: {sz / (1024 * 1024):.2f} MB")
+              assert sz <= max_bytes, f"{w.name} exceeds 95 MB limit ({sz} bytes)"
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.label }}
+          path: dist/*.whl
+
+  sdist:
+    name: Build & Verify sdist (No CUDA Toolkit)
+    needs: [ptx]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ptx-bundle
+          path: kernels/ptx
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-08-01
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build sdist without CUDA toolkit
+        run: |
+          pip install --no-cache-dir maturin
+          maturin sdist --manifest-path crates/air-python/Cargo.toml --out dist
+          ls -lh dist/*.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdist-bundle
+          path: dist/*.tar.gz
+
+  smoke:
+    name: Smoke Test (${{ matrix.os }} / py${{ matrix.python-version }})
+    needs: [wheels, sdist]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-13, macos-14, windows-latest]
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install binary wheel only (--only-binary=:all:) & run inference
+        shell: bash
+        run: |
+          python -m pip install --only-binary=:all: --find-links dist air-rs
+          python - <<'PY'
+          import air_rs
+          eng = air_rs.Engine("smoke.gguf", vocab_size=256)
+          out = eng.generate("Air.rs release smoke test", 8)
+          assert isinstance(out, str) and "token_" in out, f"unexpected inference output: {out}"
+          print("SMOKE_OK:", out)
+          PY
+
+  publish:
+    name: Publish to PyPI (OIDC + Attestation)
+    needs: [wheels, sdist, smoke]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/air-rs
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdist-bundle
+          path: dist
+
+      - name: Generate build provenance attestation
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*
+
+      - name: Publish distributions to PyPI via Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
+          attestations: true

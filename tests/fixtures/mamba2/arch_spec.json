@@ -1,0 +1,18 @@
+{
+  "ffn": "SwiGlu",
+  "flags": [],
+  "gate": "None",
+  "kv_sharing": "Full",
+  "layer_pattern": "Uniform",
+  "logit_xform": "None",
+  "mixer": {
+    "Mamba2": {
+      "d_conv": 4,
+      "d_state": 16,
+      "n_groups": 1
+    }
+  },
+  "norm": "RmsNorm",
+  "norm_place": "Pre",
+  "position": "None"
+}

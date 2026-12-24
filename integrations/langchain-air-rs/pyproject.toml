@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "langchain-air-rs"
+version = "2.1.0"
+description = "LangChain integration for Air.rs local LLM inference and embeddings"
+requires-python = ">=3.11"
+license = { text = "MIT OR Apache-2.0" }
+dependencies = [
+    "langchain-core>=0.3.0",
+]
+
+[project.optional-dependencies]
+local = ["air-rs>=2.0.0"]
+
+[tool.setuptools.packages.find]
+include = ["langchain_air_rs*"]

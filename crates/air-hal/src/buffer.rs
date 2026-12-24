@@ -19,7 +19,8 @@ unsafe impl Sync for DeviceBuffer {}
 impl DeviceBuffer {
     pub fn alloc_cpu(size_bytes: usize) -> Result<Self> {
         let mut data = vec![0u8; size_bytes];
-        let ptr = NonNull::new(data.as_mut_ptr()).ok_or_else(|| AirError::Hal("Null buffer".into()))?;
+        let ptr =
+            NonNull::new(data.as_mut_ptr()).ok_or_else(|| AirError::Hal("Null buffer".into()))?;
         Ok(Self {
             ptr,
             size_bytes,

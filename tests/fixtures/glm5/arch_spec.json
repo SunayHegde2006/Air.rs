@@ -1,0 +1,40 @@
+{
+  "ffn": {
+    "MoeShared": {
+      "k": 2,
+      "n_routed": 4,
+      "n_shared": 1,
+      "router": "SigmoidBias"
+    }
+  },
+  "flags": [],
+  "gate": "None",
+  "kv_sharing": {
+    "Latent": 32
+  },
+  "layer_pattern": {
+    "Explicit": [
+      {
+        "LearnedSparse": {
+          "indexer_dim": 16,
+          "top_k": 8
+        }
+      },
+      "Sdpa"
+    ]
+  },
+  "logit_xform": "None",
+  "mixer": {
+    "LearnedSparse": {
+      "indexer_dim": 16,
+      "top_k": 8
+    }
+  },
+  "norm": "RmsNorm",
+  "norm_place": "Pre",
+  "position": {
+    "Rope": {
+      "theta": 10000.0
+    }
+  }
+}

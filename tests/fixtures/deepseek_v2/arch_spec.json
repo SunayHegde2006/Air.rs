@@ -1,0 +1,24 @@
+{
+  "ffn": "SwiGlu",
+  "flags": [],
+  "gate": "None",
+  "kv_sharing": {
+    "Latent": 32
+  },
+  "layer_pattern": "Uniform",
+  "logit_xform": "None",
+  "mixer": {
+    "Mla": {
+      "d_latent": 32,
+      "d_rope": 8
+    }
+  },
+  "norm": "RmsNorm",
+  "norm_place": "Pre",
+  "position": {
+    "RopePartial": {
+      "dim": 8,
+      "theta": 10000.0
+    }
+  }
+}

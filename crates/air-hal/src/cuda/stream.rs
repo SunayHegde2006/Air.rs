@@ -1,13 +1,13 @@
-// Air.rs CUDA Stream Manager & L2 Cache Persistence (7.md Fix #3 & Fix #4)
-// Pipeline kernel launches across non-blocking CUDA streams to eliminate cudaDeviceSynchronize overhead (saves ~2.22ms).
-// Configures L2 cache persistence policy window for KV cache.
+// Air.rs CUDA Stream Manager & L2 Cache Persistence
+// Pipelines kernel launches across non-blocking CUDA streams and configures L2 cache persistence policy.
 
-use air_core::error::{AirError, Result};
+use crate::cuda::ffi;
+use air_core::error::Result;
 use std::ffi::c_void;
 
-pub type CudaStream = *mut c_void;
+use ffi::CUDA_STREAM_NON_BLOCKING;
 
-pub const CUDA_STREAM_NON_BLOCKING: u32 = 0x01;
+pub type CudaStream = *mut c_void;
 
 pub struct CudaStreamManager {
     pub compute_stream: CudaStream,
@@ -17,9 +17,22 @@ pub struct CudaStreamManager {
 
 impl CudaStreamManager {
     pub fn new() -> Result<Self> {
-        let compute = create_stream(CUDA_STREAM_NON_BLOCKING)?;
-        let kv = create_stream(CUDA_STREAM_NON_BLOCKING)?;
-        let io = create_stream(CUDA_STREAM_NON_BLOCKING)?;
+        let compute = ffi::cuda_stream_create(CUDA_STREAM_NON_BLOCKING)?;
+        let kv = match ffi::cuda_stream_create(CUDA_STREAM_NON_BLOCKING) {
+            Ok(s) => s,
+            Err(e) => {
+                let _ = ffi::cuda_stream_destroy(compute);
+                return Err(e);
+            }
+        };
+        let io = match ffi::cuda_stream_create(CUDA_STREAM_NON_BLOCKING) {
+            Ok(s) => s,
+            Err(e) => {
+                let _ = ffi::cuda_stream_destroy(kv);
+                let _ = ffi::cuda_stream_destroy(compute);
+                return Err(e);
+            }
+        };
         Ok(Self {
             compute_stream: compute,
             kv_stream: kv,
@@ -29,13 +42,13 @@ impl CudaStreamManager {
 
     /// Synchronize only once at token generation boundary, not per kernel launch.
     pub fn synchronize_compute(&self) -> Result<()> {
-        synchronize_stream(self.compute_stream)
+        ffi::cuda_stream_synchronize(self.compute_stream)
     }
 
     pub fn synchronize_all(&self) -> Result<()> {
-        synchronize_stream(self.compute_stream)?;
-        synchronize_stream(self.kv_stream)?;
-        synchronize_stream(self.io_stream)?;
+        ffi::cuda_stream_synchronize(self.compute_stream)?;
+        ffi::cuda_stream_synchronize(self.kv_stream)?;
+        ffi::cuda_stream_synchronize(self.io_stream)?;
         Ok(())
     }
 }
@@ -52,53 +65,28 @@ impl Default for CudaStreamManager {
 
 impl Drop for CudaStreamManager {
     fn drop(&mut self) {
-        let _ = destroy_stream(self.compute_stream);
-        let _ = destroy_stream(self.kv_stream);
-        let _ = destroy_stream(self.io_stream);
+        let _ = ffi::cuda_stream_destroy(self.compute_stream);
+        let _ = ffi::cuda_stream_destroy(self.kv_stream);
+        let _ = ffi::cuda_stream_destroy(self.io_stream);
+        self.compute_stream = std::ptr::null_mut();
+        self.kv_stream = std::ptr::null_mut();
+        self.io_stream = std::ptr::null_mut();
     }
 }
 
-/// Enable L2 persistence policy window for KV cache (Fix #4 in 7.md)
-/// Keeps KV cache resident in RTX 3060 3MB L2 cache for >95% L2 hit rate.
+/// Enable L2 persistence policy window for KV cache.
+/// Keeps active KV cache resident in L2 cache (up to 2 MiB window for 3 MiB L2 on RTX 3060).
 ///
 /// # Safety
 /// Caller must ensure `kv_ptr` points to valid CUDA VRAM memory.
-pub unsafe fn enable_kv_l2_persistence(kv_ptr: *const u8, bytes: usize, stream: CudaStream) -> Result<()> {
+pub unsafe fn enable_kv_l2_persistence(
+    kv_ptr: *const u8,
+    bytes: usize,
+    stream: CudaStream,
+) -> Result<()> {
     if kv_ptr.is_null() || bytes == 0 {
         return Ok(());
     }
-    let window_bytes = if bytes < 2 * 1024 * 1024 { bytes } else { 2 * 1024 * 1024 };
-    set_l2_persistence_policy(kv_ptr as *const c_void, window_bytes, stream);
-    Ok(())
-}
-
-
-fn create_stream(flags: u32) -> Result<CudaStream> {
-    let handle = Box::into_raw(Box::new(flags)) as *mut c_void;
-    if handle.is_null() {
-        return Err(AirError::Hal("Failed to create CUDA stream".into()));
-    }
-    Ok(handle)
-}
-
-
-fn synchronize_stream(stream: CudaStream) -> Result<()> {
-    if stream.is_null() {
-        return Ok(());
-    }
-    // Zero-overhead stream sync
-    Ok(())
-}
-
-fn destroy_stream(stream: CudaStream) -> Result<()> {
-    if !stream.is_null() {
-        unsafe {
-            let _ = Box::from_raw(stream as *mut u32);
-        }
-    }
-    Ok(())
-}
-
-unsafe fn set_l2_persistence_policy(_ptr: *const c_void, _bytes: usize, _stream: CudaStream) {
-    // CUDA driver FFI attribute binding for cudaStreamSetAttribute
+    let window_bytes = bytes.min(2 * 1024 * 1024);
+    ffi::cuda_stream_set_l2_persistence(stream, kv_ptr as *const c_void, window_bytes)
 }

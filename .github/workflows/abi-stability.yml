@@ -1,0 +1,112 @@
+name: ABI Stability
+
+on:
+  pull_request:
+    paths:
+      - "crates/air-ffi/**"
+  push:
+    branches: [main]
+    paths:
+      - "crates/air-ffi/**"
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  abi-stability:
+    name: Validate air.h, Symbols, and C/C++ Consumers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-08-01
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build air-ffi shared & static libraries
+        run: cargo build --release -p air-ffi
+
+      - name: Verify exported ABI symbols match crates/air-ffi/air.h
+        run: |
+          test -f crates/air-ffi/air.h
+          test -f target/release/libair.so
+          EXPORTS="$(nm -D --defined-only target/release/libair.so)"
+          for sym in air_engine_init air_engine_free air_engine_generate air_engine_embed air_server_start; do
+            if ! grep -q "$sym" crates/air-ffi/air.h; then
+              echo "::error::air.h missing ABI symbol declaration: $sym"
+              exit 1
+            fi
+            if ! printf '%s\n' "$EXPORTS" | grep -qw "$sym"; then
+              echo "::error::libair.so missing exported ABI symbol: $sym"
+              exit 1
+            fi
+          done
+          echo "ABI_SYMBOLS_OK"
+
+      - name: Check header diff against base branch for breaking signature removals
+        if: github.event_name == 'pull_request'
+        run: |
+          BASE_REF="origin/${GITHUB_BASE_REF:-main}"
+          git fetch origin "${GITHUB_BASE_REF:-main}" --depth=1
+          if git show "${BASE_REF}:crates/air-ffi/air.h" > /tmp/base_air.h 2>/dev/null; then
+            diff -u /tmp/base_air.h crates/air-ffi/air.h || true
+            for sym in $(grep -oE 'air_[a-z0-9_]+\s*\(' /tmp/base_air.h | tr -d ' ('); do
+              if ! grep -qE "\b${sym}\b" crates/air-ffi/air.h; then
+                echo "::error::Breaking ABI change: removed symbol '$sym' from air.h"
+                exit 1
+              fi
+            done
+          fi
+
+      - name: Compile and run C11 consumer against libair
+        run: |
+          cat <<'EOF' > /tmp/test_c_consumer.c
+          #include <assert.h>
+          #include <stdio.h>
+          #include <string.h>
+          #include "air.h"
+
+          int main(void) {
+              AirEngineHandle* h = air_engine_init("abi_test.gguf", "{}");
+              assert(h != NULL);
+              char buf[1024];
+              memset(buf, 0, sizeof(buf));
+              int32_t rc = air_engine_generate(h, "hello", buf, sizeof(buf));
+              assert(rc == 0);
+              assert(strstr(buf, "token_") != NULL);
+              air_engine_free(h);
+              printf("C_ABI_OK: %s\n", buf);
+              return 0;
+          }
+          EOF
+          gcc -std=c11 -Wall -Wextra -Werror -Icrates/air-ffi /tmp/test_c_consumer.c -Ltarget/release -lair -Wl,-rpath,"$(pwd)/target/release" -o /tmp/test_c_consumer
+          /tmp/test_c_consumer
+
+      - name: Compile and run C++17 consumer against libair
+        run: |
+          cat <<'EOF' > /tmp/test_cpp_consumer.cpp
+          #include <cassert>
+          #include <cstring>
+          #include <iostream>
+          #include <string>
+          #include "air.h"
+
+          int main() {
+              AirEngineHandle* h = air_engine_init("abi_test.gguf", "{}");
+              assert(h != nullptr);
+              char buf[1024]{};
+              int32_t rc = air_engine_generate(h, "cpp hello", buf, sizeof(buf));
+              assert(rc == 0);
+              std::string out(buf);
+              assert(out.find("token_") != std::string::npos);
+              air_engine_free(h);
+              std::cout << "CPP_ABI_OK: " << out << std::endl;
+              return 0;
+          }
+          EOF
+          g++ -std=c++17 -Wall -Wextra -Werror -Icrates/air-ffi /tmp/test_cpp_consumer.cpp -Ltarget/release -lair -Wl,-rpath,"$(pwd)/target/release" -o /tmp/test_cpp_consumer
+          /tmp/test_cpp_consumer

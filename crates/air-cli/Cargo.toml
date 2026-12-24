@@ -4,22 +4,33 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Zero-config hardware-native LLM inference engine and branded TUI"
+readme = "../../README.md"
+keywords = ["llm", "inference", "gguf", "quantization", "tui"]
+categories = ["command-line-utilities", "science"]
 
 [[bin]]
 name = "air-rs"
 path = "src/main.rs"
 
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/air-rs-{ target }{ archive-suffix }"
+bin-dir = "air-rs{ binary-ext }"
+pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"
+
 [dependencies]
-air-core = { path = "../air-core" }
-air-hal = { path = "../air-hal" }
-air-uqe = { path = "../air-uqe" }
-air-ice = { path = "../air-ice" }
-air-mie = { path = "../air-mie" }
-air-engine = { path = "../air-engine" }
-air-server = { path = "../air-server" }
+air-core = { version = "2.1.0", path = "../air-core" }
+air-hal = { version = "2.1.0", path = "../air-hal" }
+air-uqe = { version = "2.1.0", path = "../air-uqe" }
+air-mie = { version = "2.1.0", path = "../air-mie" }
+air-engine = { version = "2.1.0", path = "../air-engine" }
+air-server = { version = "2.1.0", path = "../air-server" }
+serde_json.workspace = true
 clap.workspace = true
 ratatui.workspace = true
-indicatif.workspace = true
+crossterm.workspace = true
 tokio.workspace = true
-tracing.workspace = true
 tracing-subscriber.workspace = true

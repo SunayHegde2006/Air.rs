@@ -23,7 +23,11 @@ impl FlashAttention2 {
                 for j in 0..=i {
                     let k_offset = (j * num_heads + h) * head_dim;
                     let k_slice = &k[k_offset..k_offset + head_dim];
-                    let dot: f32 = q_slice.iter().zip(k_slice.iter()).map(|(&a, &b)| a * b).sum();
+                    let dot: f32 = q_slice
+                        .iter()
+                        .zip(k_slice.iter())
+                        .map(|(&a, &b)| a * b)
+                        .sum();
                     let score = dot * scale;
                     scores[j] = score;
                     if score > max_val {

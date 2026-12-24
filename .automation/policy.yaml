@@ -1,0 +1,67 @@
+# Air.rs v2.0.0 Autonomous Engineering Loop Policy (16.md §7.3)
+
+autonomy:
+  auto_merge_allowed:
+    - composition_arch_support   # all primitives preexisting; G1,G2,G3,G5,G6,G7
+    - bugfix_with_failing_test   # test must fail on main; all gates
+    - kernel_tuning              # G2 unchanged AND G4 no regression
+    - dependency_patch_minor
+    - docs_examples_changelog
+  escalate_always:
+    - new_primitive_implementation
+    - dependency_major
+    - public_api_breaking
+    - unsafe_ffi_boundary
+    - license_change
+    - "security_advisory (cvss>=7)"
+    - "gate_failure_threshold (>=3 same gate)"
+    - oracle_disagreement
+    - feature_removal
+
+budgets:
+  agent_tokens_per_day: 2_000_000
+  gpu_runner_minutes_per_day: 120
+  gpu_runner_allowed_hours_local: "22:00-07:00"
+  gpu_runner_timezone: "Asia/Kolkata"
+  gpu_runner_preempt_on_user_activity: true
+  max_open_auto_prs: 3
+  on_exceed: pause_and_notify
+
+release:
+  cadence_days: 14
+  canary:
+    suffix: rc
+    fraction: 0.05
+    soak_hours: 24
+  auto_rollback_triggers:
+    crash_rate_increase_pct: 50
+    decode_tps_decrease_pct: 10
+    new_bug_issues_per_day: 5
+  feature_parity_check:
+    reference_version: "1.3.0"
+    required_features:
+      - gated_deltanet
+      - safetensors_loader
+      - multi_lora
+      - tls_https
+      - ternary_utwf
+      - radix_prefix_cache
+    on_missing: block_release_and_escalate
+
+circuit_breakers:
+  - "auto_reverts_in_7d >= 3 -> halt_loop"
+  - "consecutive_gate_failures >= 5 -> halt_loop"
+  - "pypi_download_drop_7d >= 30% -> halt_releases"
+  - "open_bug_issues >= 10 -> halt_new_features"
+  - "fixture_hash_mismatch -> halt_immediately"
+
+forbidden_actions:
+  - post_to_external_sites
+  - modify_protected_paths
+  - disable_or_weaken_gates
+  - edit_own_test_expectations
+  - force_push_main
+  - publish_without_canary
+  - remove_shipped_feature
+  - approve_own_pull_request
+  - spend_money

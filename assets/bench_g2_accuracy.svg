@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="388" viewBox="0 0 880 388" role="img" aria-labelledby="air-g2-parity-title air-g2-parity-desc">
+<title id="air-g2-parity-title">G2 Golden Numerics Parity</title>
+<desc id="air-g2-parity-desc">Log-scale chart of max absolute logit error between Air.rs Rust execution and frozen Python reference across seven architectures.</desc>
+<rect width="880" height="388" rx="12" fill="#181820"/>
+<rect x="0.5" y="0.5" width="879" height="387" rx="11.5" fill="none" stroke="#323240" stroke-width="1"/>
+<rect x="28" y="24" width="6" height="40" rx="3" fill="#4ADE80"/>
+<text x="46" y="42" fill="#F8F8F8" font-family="ui-sans-serif,system-ui,sans-serif" font-size="18" font-weight="700">G2 Golden Numerics Parity (Max |Rust − Python Reference| Logit Error)</text>
+<text x="46" y="61" fill="#A0A4B0" font-family="ui-sans-serif,system-ui,sans-serif" font-size="12">7 frozen SafeTensors architectures · Log scale · Gate limit: 2.00e-2 (lower is better)</text>
+<line x1="160.0" y1="82" x2="160.0" y2="326" stroke="#323240" stroke-dasharray="3 3"/>
+<text x="160.0" y="344" text-anchor="middle" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="11">1e-7</text>
+<line x1="262.8" y1="82" x2="262.8" y2="326" stroke="#323240" stroke-dasharray="3 3"/>
+<text x="262.8" y="344" text-anchor="middle" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="11">1e-6</text>
+<line x1="365.6" y1="82" x2="365.6" y2="326" stroke="#323240" stroke-dasharray="3 3"/>
+<text x="365.6" y="344" text-anchor="middle" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="11">1e-5</text>
+<line x1="468.4" y1="82" x2="468.4" y2="326" stroke="#323240" stroke-dasharray="3 3"/>
+<text x="468.4" y="344" text-anchor="middle" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="11">1e-4</text>
+<line x1="571.2" y1="82" x2="571.2" y2="326" stroke="#323240" stroke-dasharray="3 3"/>
+<text x="571.2" y="344" text-anchor="middle" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="11">1e-3</text>
+<line x1="674.1" y1="82" x2="674.1" y2="326" stroke="#323240" stroke-dasharray="3 3"/>
+<text x="674.1" y="344" text-anchor="middle" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="11">1e-2</text>
+<line x1="705.0" y1="80" x2="705.0" y2="328" stroke="#F87171" stroke-width="2" stroke-dasharray="5 3"/>
+<text x="705.0" y="76" text-anchor="middle" fill="#F87171" font-family="ui-monospace,monospace" font-size="10" font-weight="700">GATE 2e-2</text>
+<text x="146" y="110" text-anchor="end" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="13" font-weight="600">llama</text>
+<rect x="160" y="97" width="545" height="18" rx="4" fill="#22222D"/>
+<rect x="160" y="97" width="148.8" height="18" rx="4" fill="#4ADE80"/>
+<text x="717" y="110" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="11">2.80e-06  (rel 7.43e-07)</text>
+<text x="146" y="144" text-anchor="end" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="13" font-weight="600">gemma2</text>
+<rect x="160" y="131" width="545" height="18" rx="4" fill="#22222D"/>
+<rect x="160" y="131" width="144.8" height="18" rx="4" fill="#4ADE80"/>
+<text x="717" y="144" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="11">2.56e-06  (rel 3.91e-07)</text>
+<text x="146" y="178" text-anchor="end" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="13" font-weight="600">gemma3</text>
+<rect x="160" y="165" width="545" height="18" rx="4" fill="#22222D"/>
+<rect x="160" y="165" width="155.8" height="18" rx="4" fill="#4ADE80"/>
+<text x="717" y="178" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="11">3.28e-06  (rel 6.96e-07)</text>
+<text x="146" y="212" text-anchor="end" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="13" font-weight="600">qwen3_next</text>
+<rect x="160" y="199" width="545" height="18" rx="4" fill="#22222D"/>
+<rect x="160" y="199" width="207.8" height="18" rx="4" fill="#4ADE80"/>
+<text x="717" y="212" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="11">1.05e-05  (rel 2.72e-06)</text>
+<text x="146" y="246" text-anchor="end" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="13" font-weight="600">deepseek_v2</text>
+<rect x="160" y="233" width="545" height="18" rx="4" fill="#22222D"/>
+<rect x="160" y="233" width="157.1" height="18" rx="4" fill="#4ADE80"/>
+<text x="717" y="246" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="11">3.37e-06  (rel 7.30e-07)</text>
+<text x="146" y="280" text-anchor="end" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="13" font-weight="600">mamba2</text>
+<rect x="160" y="267" width="545" height="18" rx="4" fill="#22222D"/>
+<rect x="160" y="267" width="153.3" height="18" rx="4" fill="#4ADE80"/>
+<text x="717" y="280" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="11">3.10e-06  (rel 8.11e-07)</text>
+<text x="146" y="314" text-anchor="end" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="13" font-weight="600">bert</text>
+<rect x="160" y="301" width="545" height="18" rx="4" fill="#22222D"/>
+<rect x="160" y="301" width="156.7" height="18" rx="4" fill="#4ADE80"/>
+<text x="717" y="314" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="11">3.34e-06  (rel 5.74e-07)</text>
+<text x="856" y="374" text-anchor="end" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="10">Source: python3 .automation/oracles/g2_verify.py · ~2,400× tighter than gate</text>
+</svg>

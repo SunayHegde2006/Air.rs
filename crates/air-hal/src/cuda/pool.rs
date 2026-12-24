@@ -1,6 +1,7 @@
-// Air.rs CUDA Pre-Allocated Memory Pool (FIX #4)
-// Eliminates 12.45 ms cudaMalloc allocation overhead during inference sessions.
+// Air.rs CUDA Pre-Allocated Memory Pool
+// Eliminates cudaMalloc allocation overhead during inference sessions.
 
+use crate::cuda::ffi;
 use air_core::error::{AirError, Result};
 use std::ffi::c_void;
 
@@ -12,14 +13,7 @@ pub struct CudaMemoryPool {
 
 impl CudaMemoryPool {
     pub fn new(total_bytes: usize) -> Result<Self> {
-        let mut ptr: *mut c_void = std::ptr::null_mut();
-        unsafe {
-            // Allocate contiguous VRAM block at startup
-            let res = cuda_malloc(&mut ptr, total_bytes);
-            if res != 0 || ptr.is_null() {
-                return Err(AirError::Hal(format!("CudaMemoryPool allocation of {} bytes failed", total_bytes)));
-            }
-        }
+        let ptr = ffi::cuda_malloc(total_bytes)?;
         Ok(Self {
             base_ptr: ptr as *mut u8,
             total_bytes,
@@ -42,6 +36,10 @@ impl CudaMemoryPool {
         self.offset = 0;
     }
 
+    pub fn zero(&mut self) -> Result<()> {
+        ffi::cuda_memset(self.base_ptr as *mut c_void, 0, self.total_bytes)
+    }
+
     pub fn offset(&self) -> usize {
         self.offset
     }
@@ -57,29 +55,17 @@ impl CudaMemoryPool {
             (self.offset as f64 / self.total_bytes as f64) * 100.0
         }
     }
+
+    pub fn base_ptr(&self) -> *mut u8 {
+        self.base_ptr
+    }
 }
 
 impl Drop for CudaMemoryPool {
     fn drop(&mut self) {
         if !self.base_ptr.is_null() {
-            unsafe {
-                let _ = cuda_free(self.base_ptr as *mut c_void);
-            }
+            let _ = ffi::cuda_free(self.base_ptr as *mut c_void);
+            self.base_ptr = std::ptr::null_mut();
         }
     }
-}
-
-unsafe fn cuda_malloc(ptr: *mut *mut c_void, size: usize) -> i32 {
-    // FFI call fallback or simulated pool allocation wrapper
-    let layout = std::alloc::Layout::from_size_align(size, 256).unwrap();
-    let mem = std::alloc::alloc(layout);
-    *ptr = mem as *mut c_void;
-    0
-}
-
-unsafe fn cuda_free(ptr: *mut c_void) -> i32 {
-    if !ptr.is_null() {
-        let _ = ptr;
-    }
-    0
 }

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="240" viewBox="0 0 880 240" role="img" aria-labelledby="air-prefill-audit-title air-prefill-audit-desc">
+<title id="air-prefill-audit-title">G1 Physics Gate Audit: prefill v2 vs v3</title>
+<desc id="air-prefill-audit-desc">Comparison showing gemm_f1_q4 prefill v2 rejected at 50 percent MMA work versus prefill v3 verified at 100 percent MMA work on RTX 3060.</desc>
+<rect width="880" height="240" rx="12" fill="#181820"/>
+<rect x="1" y="1" width="878" height="238" rx="11" fill="none" stroke="#323240" stroke-width="1"/>
+<rect x="28" y="24" width="6" height="40" rx="3" fill="#E74D07"/>
+<text x="46" y="42" fill="#F8F8F8" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif" font-size="18" font-weight="700">G1 Physics Gate Audit: Silent Tensor Core Bug Caught &amp; Fixed (RTX 3060)</text>
+<text x="46" y="61" fill="#A0A4B0" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif" font-size="12">gemm_f1_q4 prefill (M=512, N=4096, K=4096) · Required MMA work: 4,194,304 instructions</text>
+<text x="245" y="114" text-anchor="end" fill="#F87171" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13" font-weight="700">prefill_v2 (REJECTED)</text>
+<rect x="260" y="96" width="380" height="26" rx="5" fill="#22222D"/>
+<rect x="260" y="96" width="190" height="26" rx="5" fill="#F87171"/>
+<text x="652" y="114" fill="#F87171" font-family="ui-monospace,monospace" font-size="12" font-weight="700">50.0% MMA · 35.75 ms ✗</text>
+<text x="245" y="160" text-anchor="end" fill="#4ADE80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13" font-weight="700">prefill_v3 (VERIFIED)</text>
+<rect x="260" y="142" width="380" height="26" rx="5" fill="#22222D"/>
+<rect x="260" y="142" width="380" height="26" rx="5" fill="#4ADE80"/>
+<text x="652" y="160" fill="#4ADE80" font-family="ui-monospace,monospace" font-size="12" font-weight="700">100% MMA · 15.89 ms (1.08 TF)</text>
+<text x="260" y="196" fill="#A0A4B0" font-family="ui-monospace,monospace" font-size="11">v2 bug: BLOCK_SIZE=128 (4w) mismatched 4×2=8 warps → half of C stayed zero</text>
+<text x="856" y="224" text-anchor="end" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="10">Reproduce: ./target/release/air-bench --verify-v2-fails &amp;&amp; --peak-check</text>
+</svg>

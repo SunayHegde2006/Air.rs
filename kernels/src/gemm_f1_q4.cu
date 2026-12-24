@@ -12,9 +12,8 @@
 #define SPLIT_K 8
 #define BLOCK_SIZE 256  // 8 warps
 
-// Unpack 4-bit nibble into FP16 scale and min offset
 __device__ __forceinline__ half unpack_q4(uint8_t byte, int nibble, half scale, half min_val) {
-    int q = (nibble == 0) ? (byte & 0x0F) : (byte >> 4);
+    int q = (nibble == 0) ? (byte & 0x0F) : ((byte >> 4) & 0x0F);
     return __hadd(__hmul(__int2half_rn(q), scale), min_val);
 }
 
@@ -28,68 +27,87 @@ __device__ __forceinline__ void atomic_add_half(half* address, half val) {
 
 __global__ void gemm_f1_q4_decode(
     const half* __restrict__ A,           // [1, K] input activation vector
-    const uint8_t* __restrict__ B_packed, // [N, K/2] packed 4-bit weights
-    const half* __restrict__ B_scales,    // [N, K/32] per-block scale factors
-    const half* __restrict__ B_mins,      // [N, K/32] per-block minimum values
+    const uint8_t* __restrict__ B_packed, // [N, (K+1)/2] packed 4-bit weights
+    const half* __restrict__ B_scales,    // [N, (K+31)/32] per-block scale factors
+    const half* __restrict__ B_mins,      // [N, (K+31)/32] per-block minimum values
     half* __restrict__ C,                 // [1, N] output logits / activations
     const int N, const int K
 ) {
     const int n_offset = blockIdx.x * TILE_N;
-    const int k_offset = blockIdx.y * TILE_K;
-    
-    __shared__ half sB[TILE_K][TILE_N];  // 64 × 128 × 2 bytes = 16 KB shared memory
-    
     const int tid = threadIdx.x;
-    const int lane_id = tid % 32;
-    
-    // Load A fragment into registers with __ldg cache hints (RTX 3060 3MB L2 cache)
-    half a_frag[8];
-    #pragma unroll
-    for (int i = 0; i < 8; i++) {
-        int k_idx = k_offset + lane_id * 8 + i;
-        if (k_idx < K) {
-            a_frag[i] = __ldg(&A[k_idx]);
-        } else {
-            a_frag[i] = __float2half(0.0f);
-        }
-    }
-    
-    // Load and dequantize B tile into shared memory
-    for (int n = tid; n < TILE_N; n += BLOCK_SIZE) {
-        int global_n = n_offset + n;
-        if (global_n >= N) continue;
-        
-        for (int k = 0; k < TILE_K; k += 4) {
-            int global_k = k_offset + k;
-            if (global_k >= K) continue;
-            
-            int packed_idx = global_n * (K / 2) + global_k / 2;
-            uint8_t byte0 = __ldg(&B_packed[packed_idx]);
-            uint8_t byte1 = (global_k + 2 < K) ? __ldg(&B_packed[packed_idx + 1]) : 0;
-            
-            int scale_idx = global_n * (K / 32) + global_k / 32;
-            half scale = __ldg(&B_scales[scale_idx]);
-            half min_val = (B_mins != NULL) ? __ldg(&B_mins[scale_idx]) : __float2half(0.0f);
-            
-            sB[k][n]     = unpack_q4(byte0, 0, scale, min_val);
-            sB[k + 1][n] = unpack_q4(byte0, 1, scale, min_val);
-            sB[k + 2][n] = unpack_q4(byte1, 0, scale, min_val);
-            sB[k + 3][n] = unpack_q4(byte1, 1, scale, min_val);
-        }
-    }
-    
-    __syncthreads();
-    
-    // Compute inner dot product
+    const int n_local = tid & (TILE_N - 1);   // 0..127
+    const int k_half = tid >> 7;              // 0 or 1 (each covers 32 of TILE_K=64)
+
+    const int packed_stride = (K + 1) >> 1;
+    const int scale_stride = (K + 31) >> 5;
+
+    __shared__ half sA[TILE_K];
+    __shared__ half sB[TILE_K][TILE_N + 1];
+    __shared__ float sReduce[TILE_N];
+
     float acc = 0.0f;
-    for (int k = 0; k < TILE_K; k++) {
-        acc += __half2float(a_frag[k % 8]) * __half2float(sB[k][tid % TILE_N]);
+
+    for (int k_offset = blockIdx.y * TILE_K; k_offset < K; k_offset += gridDim.y * TILE_K) {
+        if (tid < TILE_K) {
+            int k_idx = k_offset + tid;
+            sA[tid] = (k_idx < K) ? __ldg(&A[k_idx]) : __float2half(0.0f);
+        }
+
+        // Cooperatively load & dequantize 64 x 128 B tile (8192 elements = 32 per thread)
+        #pragma unroll
+        for (int idx = tid; idx < TILE_K * TILE_N; idx += BLOCK_SIZE) {
+            int lk = idx / TILE_N;
+            int ln = idx % TILE_N;
+            int global_n = n_offset + ln;
+            int global_k = k_offset + lk;
+            if (global_n < N && global_k < K) {
+                uint8_t byte_val = __ldg(&B_packed[global_n * packed_stride + (global_k >> 1)]);
+                int scale_idx = global_n * scale_stride + (global_k >> 5);
+                half scale = __ldg(&B_scales[scale_idx]);
+                half min_val = (B_mins != nullptr) ? __ldg(&B_mins[scale_idx]) : __float2half(0.0f);
+                sB[lk][ln] = unpack_q4(byte_val, global_k & 1, scale, min_val);
+            } else {
+                sB[lk][ln] = __float2half(0.0f);
+            }
+        }
+
+        __syncthreads();
+
+        // Load thread's 32 A values into register fragments (4 x 8) and accumulate in FP32
+        const int k_start = k_half * 32;
+        if (n_offset + n_local < N) {
+            #pragma unroll
+            for (int k_chunk = 0; k_chunk < 32; k_chunk += 8) {
+                half a_frag[8];
+                #pragma unroll
+                for (int i = 0; i < 8; i++) {
+                    a_frag[i] = sA[k_start + k_chunk + i];
+                }
+                #pragma unroll
+                for (int i = 0; i < 8; i++) {
+                    acc += __half2float(a_frag[i]) * __half2float(sB[k_start + k_chunk + i][n_local]);
+                }
+            }
+        }
+
+        __syncthreads();
     }
-    
-    // Split-K parallel reduction via atomic_add_half
-    int out_n = n_offset + (tid % TILE_N);
-    if (out_n < N) {
-        atomic_add_half(&C[out_n], __float2half(acc));
+
+    if (k_half == 1) {
+        sReduce[n_local] = acc;
+    }
+    __syncthreads();
+
+    if (k_half == 0) {
+        int out_n = n_offset + n_local;
+        if (out_n < N) {
+            float total = acc + sReduce[n_local];
+            if (gridDim.y == 1) {
+                C[out_n] = __float2half(total);
+            } else {
+                atomic_add_half(&C[out_n], __float2half(total));
+            }
+        }
     }
 }
 
@@ -99,7 +117,13 @@ extern "C" {
         const void* A, const void* B_packed, const void* B_scales,
         const void* B_mins, void* C, int N, int K, cudaStream_t stream
     ) {
-        dim3 grid((N + TILE_N - 1) / TILE_N, (K + TILE_K - 1) / TILE_K);
+        if (N <= 0 || K <= 0) return;
+        int k_tiles = (K + TILE_K - 1) / TILE_K;
+        int split_k = (k_tiles < SPLIT_K) ? k_tiles : SPLIT_K;
+        if (split_k > 1) {
+            cudaMemsetAsync(C, 0, (size_t)N * sizeof(half), stream);
+        }
+        dim3 grid((N + TILE_N - 1) / TILE_N, split_k);
         dim3 block(BLOCK_SIZE);
         gemm_f1_q4_decode<<<grid, block, 0, stream>>>(
             (const half*)A, (const uint8_t*)B_packed,

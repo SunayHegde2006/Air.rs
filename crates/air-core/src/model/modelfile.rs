@@ -40,7 +40,9 @@ impl Modelfile {
         }
 
         if modelfile.from_model.is_empty() {
-            return Err(AirError::Other("Modelfile missing FROM directive".to_string()));
+            return Err(AirError::Other(
+                "Modelfile missing FROM directive".to_string(),
+            ));
         }
 
         Ok(modelfile)

@@ -52,7 +52,11 @@ impl TreeAttention {
                 for t in 0..seq_len {
                     let k_offset = (t * num_heads + h) * head_dim;
                     let k_slice = &k[k_offset..k_offset + head_dim];
-                    let dot: f32 = q_slice.iter().zip(k_slice.iter()).map(|(&a, &b)| a * b).sum();
+                    let dot: f32 = q_slice
+                        .iter()
+                        .zip(k_slice.iter())
+                        .map(|(&a, &b)| a * b)
+                        .sum();
                     let s = dot * scale;
                     scores[t] = s;
                     if s > max_val {
@@ -65,7 +69,11 @@ impl TreeAttention {
                     if tree_mask.is_allowed(cand, k_cand) {
                         let k_offset = ((seq_len + k_cand) * num_heads + h) * head_dim;
                         let k_slice = &k[k_offset..k_offset + head_dim];
-                        let dot: f32 = q_slice.iter().zip(k_slice.iter()).map(|(&a, &b)| a * b).sum();
+                        let dot: f32 = q_slice
+                            .iter()
+                            .zip(k_slice.iter())
+                            .map(|(&a, &b)| a * b)
+                            .sum();
                         let s = dot * scale;
                         scores[seq_len + k_cand] = s;
                         if s > max_val {

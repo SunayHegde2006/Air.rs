@@ -4,16 +4,13 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Inference execution engine with speculative decoding, LoRA, MoE offload, and tiered hardware placement for Air.rs"
 
 [dependencies]
-air-core = { path = "../air-core" }
-air-hal = { path = "../air-hal" }
-air-uqe = { path = "../air-uqe" }
-air-ice = { path = "../air-ice" }
-air-mie = { path = "../air-mie" }
-bytemuck.workspace = true
+air-core = { version = "2.1.0", path = "../air-core" }
+air-hal = { version = "2.1.0", path = "../air-hal" }
+air-uqe = { version = "2.1.0", path = "../air-uqe" }
+air-ice = { version = "2.1.0", path = "../air-ice" }
 half.workspace = true
-thiserror.workspace = true
-tracing.workspace = true
 serde.workspace = true
 serde_json.workspace = true

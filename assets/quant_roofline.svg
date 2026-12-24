@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="396" viewBox="0 0 920 396" role="img" aria-labelledby="air-quant-roofline-title air-quant-roofline-desc">
+<title id="air-quant-roofline-title">RTX 3060 Decode Efficiency and Codec Footprint</title>
+<desc id="air-quant-roofline-desc">Dual-panel editorial figure plotting measured RTX 3060 decode GEMV latency versus effective bandwidth on the left, and exact analytical bits-per-weight compression ratios across Air.rs formats on the right.</desc>
+<rect width="920" height="396" rx="12" fill="#181820"/>
+<rect x="0.5" y="0.5" width="919" height="395" rx="11.5" fill="none" stroke="#323240" stroke-width="1"/>
+<rect x="28" y="24" width="4" height="42" rx="2" fill="#E74D07"/>
+<text x="44" y="34" fill="#F57C20" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="8" font-weight="600" letter-spacing="0.16em">AIR.RS v2.1.0 · QUANTIZATION EFFICIENCY</text>
+<text x="44" y="54" fill="#F8F8F8" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif" font-size="18" font-weight="700">Decode Kernel Efficiency &amp; Exact Codec Memory Footprint</text>
+<text x="44" y="69" fill="#A0A4B0" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif" font-size="11">Left: live RTX 3060 CUDA-event measurements (1×4096×4096) · Right: exact gguf_parser.rs block sizes (analytical bpw)</text>
+<rect x="28" y="92" width="424" height="260" rx="8" fill="#22222D" stroke="#323240" stroke-width="1"/>
+<text x="44" y="116" fill="#F8F8F8" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13" font-weight="600">Decode Latency vs. Effective Bandwidth</text>
+<text x="44" y="131" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="9">Top-left is optimal (low µs, high GB/s)</text>
+<line x1="84.0" y1="148" x2="84.0" y2="310" stroke="#323240" stroke-dasharray="3 3"/>
+<text x="84.0" y="324" text-anchor="middle" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="9">100</text>
+<line x1="166.8" y1="148" x2="166.8" y2="310" stroke="#323240" stroke-dasharray="3 3"/>
+<text x="166.8" y="324" text-anchor="middle" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="9">250</text>
+<line x1="229.4" y1="148" x2="229.4" y2="310" stroke="#323240" stroke-dasharray="3 3"/>
+<text x="229.4" y="324" text-anchor="middle" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="9">500</text>
+<line x1="292.1" y1="148" x2="292.1" y2="310" stroke="#323240" stroke-dasharray="3 3"/>
+<text x="292.1" y="324" text-anchor="middle" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="9">1k</text>
+<line x1="354.7" y1="148" x2="354.7" y2="310" stroke="#323240" stroke-dasharray="3 3"/>
+<text x="354.7" y="324" text-anchor="middle" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="9">2k</text>
+<line x1="417.4" y1="148" x2="417.4" y2="310" stroke="#323240" stroke-dasharray="3 3"/>
+<text x="417.4" y="324" text-anchor="middle" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="9">4k</text>
+<line x1="84" y1="310.0" x2="428" y2="310.0" stroke="#323240" stroke-dasharray="3 3"/>
+<text x="76" y="313.0" text-anchor="end" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="9">0</text>
+<line x1="84" y1="256.0" x2="428" y2="256.0" stroke="#323240" stroke-dasharray="3 3"/>
+<text x="76" y="259.0" text-anchor="end" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="9">30</text>
+<line x1="84" y1="202.0" x2="428" y2="202.0" stroke="#323240" stroke-dasharray="3 3"/>
+<text x="76" y="205.0" text-anchor="end" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="9">60</text>
+<line x1="84" y1="148.0" x2="428" y2="148.0" stroke="#323240" stroke-dasharray="3 3"/>
+<text x="76" y="151.0" text-anchor="end" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="9">90</text>
+<line x1="119.4" y1="246.0" x2="157.7" y2="167.9" stroke="#E74D07" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.85"/>
+<line x1="119.4" y1="310" x2="119.4" y2="246.0" stroke="#E74D07" stroke-width="1" opacity="0.35"/>
+<circle cx="119.4" cy="246.0" r="6" fill="#E74D07" stroke="#181820" stroke-width="1.5"/>
+<text x="129.4" y="236.0" text-anchor="start" fill="#F8F8F8" stroke="#22222D" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke fill" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10" font-weight="600">F5 Sub-Bit</text>
+<text x="129.4" y="247.0" text-anchor="start" fill="#8A8F9E" stroke="#22222D" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke fill" font-family="ui-monospace,monospace" font-size="8.5">148 µs · 35.6 GB/s</text>
+<line x1="157.7" y1="310" x2="157.7" y2="167.9" stroke="#F57C20" stroke-width="1" opacity="0.35"/>
+<circle cx="157.7" cy="167.9" r="6" fill="#F57C20" stroke="#181820" stroke-width="1.5"/>
+<text x="167.7" y="159.9" text-anchor="start" fill="#F8F8F8" stroke="#22222D" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke fill" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10" font-weight="600">F1 Q8_0</text>
+<text x="167.7" y="170.9" text-anchor="start" fill="#8A8F9E" stroke="#22222D" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke fill" font-family="ui-monospace,monospace" font-size="8.5">226 µs · 78.9 GB/s</text>
+<line x1="316.1" y1="310" x2="316.1" y2="285.4" stroke="#60A5FA" stroke-width="1" opacity="0.35"/>
+<line x1="316.1" y1="279.4" x2="304.1" y2="273.4" stroke="#60A5FA" stroke-width="0.9" opacity="0.65"/>
+<circle cx="316.1" cy="285.4" r="6" fill="#60A5FA" stroke="#181820" stroke-width="1.5"/>
+<text x="304.1" y="259.4" text-anchor="end" fill="#A0A4B0" stroke="#22222D" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke fill" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10" font-weight="600">F3 FP8</text>
+<text x="304.1" y="270.4" text-anchor="end" fill="#8A8F9E" stroke="#22222D" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke fill" font-family="ui-monospace,monospace" font-size="8.5">1304 µs · 13.7 GB/s</text>
+<line x1="330.9" y1="310" x2="330.9" y2="289.1" stroke="#8E93A4" stroke-width="1" opacity="0.35"/>
+<line x1="330.9" y1="283.1" x2="330.9" y2="219.1" stroke="#8E93A4" stroke-width="0.9" opacity="0.65"/>
+<circle cx="330.9" cy="289.1" r="6" fill="#8E93A4" stroke="#181820" stroke-width="1.5"/>
+<text x="330.9" y="205.1" text-anchor="middle" fill="#A0A4B0" stroke="#22222D" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke fill" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10" font-weight="600">F2 IQ</text>
+<text x="330.9" y="216.1" text-anchor="middle" fill="#8A8F9E" stroke="#22222D" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke fill" font-family="ui-monospace,monospace" font-size="8.5">1536 µs · 11.6 GB/s</text>
+<line x1="389.7" y1="310" x2="389.7" y2="303.6" stroke="#A0A4B0" stroke-width="1" opacity="0.35"/>
+<line x1="389.7" y1="297.6" x2="403.7" y2="277.6" stroke="#A0A4B0" stroke-width="0.9" opacity="0.65"/>
+<circle cx="389.7" cy="303.6" r="6" fill="#A0A4B0" stroke="#181820" stroke-width="1.5"/>
+<text x="403.7" y="263.6" text-anchor="end" fill="#A0A4B0" stroke="#22222D" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke fill" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10" font-weight="600">F1 Q4_0</text>
+<text x="403.7" y="274.6" text-anchor="end" fill="#8A8F9E" stroke="#22222D" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke fill" font-family="ui-monospace,monospace" font-size="8.5">2946 µs · 3.6 GB/s</text>
+<text x="256.0" y="340" text-anchor="middle" fill="#A0A4B0" font-family="ui-monospace,monospace" font-size="9">LATENCY (µs, log scale)</text>
+<text x="44" y="229.0" text-anchor="middle" fill="#A0A4B0" font-family="ui-monospace,monospace" font-size="9" transform="rotate(-90 44 229.0)">GB/s</text>
+<rect x="468" y="92" width="424" height="260" rx="8" fill="#22222D" stroke="#323240" stroke-width="1"/>
+<text x="484" y="116" fill="#F8F8F8" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13" font-weight="600">Weight Footprint (Bits / Weight, Analytical)</text>
+<text x="484" y="131" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="9">Includes block headers/scales · Compression vs FP32</text>
+<text x="582" y="162" text-anchor="end" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="10" font-weight="600">Q1_0_g128</text>
+<rect x="592" y="153" width="184" height="12" rx="3" fill="#181820"/>
+<rect x="592" y="153" width="6.5" height="12" rx="3" fill="#E74D07"/>
+<text x="784" y="162" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="9.5">1.125 bpw · 28.4×</text>
+<text x="582" y="186" text-anchor="end" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="10" font-weight="600">PTQ1_0 (ternary)</text>
+<rect x="592" y="177" width="184" height="12" rx="3" fill="#181820"/>
+<rect x="592" y="177" width="10.1" height="12" rx="3" fill="#F57C20"/>
+<text x="784" y="186" fill="#F8F8F8" font-family="ui-monospace,monospace" font-size="9.5">1.75 bpw · 18.3×</text>
+<text x="582" y="210" text-anchor="end" fill="#A0A4B0" font-family="ui-monospace,monospace" font-size="10" font-weight="400">PQ2_0</text>
+<rect x="592" y="201" width="184" height="12" rx="3" fill="#181820"/>
+<rect x="592" y="201" width="12.2" height="12" rx="3" fill="#F57C20"/>
+<text x="784" y="210" fill="#A0A4B0" font-family="ui-monospace,monospace" font-size="9.5">2.125 bpw · 15.1×</text>
+<text x="582" y="234" text-anchor="end" fill="#A0A4B0" font-family="ui-monospace,monospace" font-size="10" font-weight="400">MXFP4</text>
+<rect x="592" y="225" width="184" height="12" rx="3" fill="#181820"/>
+<rect x="592" y="225" width="24.4" height="12" rx="3" fill="#4ADE80"/>
+<text x="784" y="234" fill="#A0A4B0" font-family="ui-monospace,monospace" font-size="9.5">4.25 bpw · 7.5×</text>
+<text x="582" y="258" text-anchor="end" fill="#A0A4B0" font-family="ui-monospace,monospace" font-size="10" font-weight="400">Q4_0</text>
+<rect x="592" y="249" width="184" height="12" rx="3" fill="#181820"/>
+<rect x="592" y="249" width="25.9" height="12" rx="3" fill="#60A5FA"/>
+<text x="784" y="258" fill="#A0A4B0" font-family="ui-monospace,monospace" font-size="9.5">4.50 bpw · 7.1×</text>
+<text x="582" y="282" text-anchor="end" fill="#A0A4B0" font-family="ui-monospace,monospace" font-size="10" font-weight="400">Q8_0</text>
+<rect x="592" y="273" width="184" height="12" rx="3" fill="#181820"/>
+<rect x="592" y="273" width="48.9" height="12" rx="3" fill="#8E93A4"/>
+<text x="784" y="282" fill="#A0A4B0" font-family="ui-monospace,monospace" font-size="9.5">8.50 bpw · 3.8×</text>
+<text x="582" y="306" text-anchor="end" fill="#A0A4B0" font-family="ui-monospace,monospace" font-size="10" font-weight="400">FP16 / BF16</text>
+<rect x="592" y="297" width="184" height="12" rx="3" fill="#181820"/>
+<rect x="592" y="297" width="92.0" height="12" rx="3" fill="#A0A4B0"/>
+<text x="784" y="306" fill="#A0A4B0" font-family="ui-monospace,monospace" font-size="9.5">16.00 bpw · 2.0×</text>
+<text x="582" y="330" text-anchor="end" fill="#A0A4B0" font-family="ui-monospace,monospace" font-size="10" font-weight="400">FP32 baseline</text>
+<rect x="592" y="321" width="184" height="12" rx="3" fill="#181820"/>
+<rect x="592" y="321" width="184.0" height="12" rx="3" fill="#8A8F9E"/>
+<text x="784" y="330" fill="#A0A4B0" font-family="ui-monospace,monospace" font-size="9.5">32.00 bpw · 1.0×</text>
+<text x="28" y="380" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="9.5">Palette: Obsidian #181820 · Flame #E74D07 · Ember #F57C20 · Emerald #4ADE80</text>
+<text x="892" y="380" text-anchor="end" fill="#8A8F9E" font-family="ui-monospace,monospace" font-size="9.5">Sources: kernel_profile.json · gguf_parser.rs · G1_PEAK_CHECK_PASSED</text>
+</svg>

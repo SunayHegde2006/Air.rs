@@ -1,0 +1,32 @@
+{
+  "ffn": "SwiGlu",
+  "flags": [
+    "QK_NORM",
+    "MTP_HEADS"
+  ],
+  "gate": "OutputGate",
+  "kv_sharing": {
+    "Grouped": 2
+  },
+  "layer_pattern": {
+    "Periodic": {
+      "global_at": 1,
+      "period": 2
+    }
+  },
+  "logit_xform": "None",
+  "mixer": {
+    "GatedDeltaNet": {
+      "channel_gate": false,
+      "d_state": 16
+    }
+  },
+  "norm": "RmsNormZeroCentered",
+  "norm_place": "Pre",
+  "position": {
+    "RopePartial": {
+      "dim": 8,
+      "theta": 1000000.0
+    }
+  }
+}

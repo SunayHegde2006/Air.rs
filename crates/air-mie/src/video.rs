@@ -24,7 +24,9 @@ impl VideoProcessor {
         let mut processed_frames = Vec::with_capacity(frame_count);
 
         for frame in frames.iter().take(frame_count) {
-            let patches = self.vision_extractor.extract_patches_rgb(frame, width, height)?;
+            let patches = self
+                .vision_extractor
+                .extract_patches_rgb(frame, width, height)?;
             processed_frames.push(patches);
         }
 

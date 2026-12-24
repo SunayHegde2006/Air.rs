@@ -11,6 +11,14 @@ impl AttentionSinkManager {
         }
     }
 
+    pub fn num_sink_tokens(&self) -> usize {
+        self.num_sink_tokens
+    }
+
+    pub fn sliding_window_size(&self) -> usize {
+        self.sliding_window_size
+    }
+
     pub fn should_evict(&self, seq_len: usize) -> bool {
         seq_len > self.num_sink_tokens + self.sliding_window_size
     }

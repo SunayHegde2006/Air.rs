@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pytest-air-rs"
+version = "2.1.0"
+description = "Pytest plugin providing local Air.rs engine and OpenAI-compatible server fixtures"
+requires-python = ">=3.11"
+license = { text = "MIT OR Apache-2.0" }
+dependencies = [
+    "pytest>=8.0",
+]
+
+[project.optional-dependencies]
+local = ["air-rs>=2.0.0"]
+
+[project.entry-points.pytest11]
+air_rs = "pytest_air_rs"
+
+[tool.setuptools.packages.find]
+include = ["pytest_air_rs*"]

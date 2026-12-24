@@ -46,12 +46,18 @@ graphify-out/
 13.md
 14.md
 15.md
+16.md
 *.tmp
 *.scratch
 *.bak
 *.swp
 *.swo
 *~
+
+# ── Agent / local harness state ─────────────────────────────
+.unlazy/
+.claude/settings.local.json
+.unlazy-hook-state.json
 
 # ── Python artifacts (air-python crate) ─────────────────────
 __pycache__/

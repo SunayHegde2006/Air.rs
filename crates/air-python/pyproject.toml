@@ -1,0 +1,51 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "air-rs"
+version = "2.1.0"
+description = "Zero-config hardware-native LLM and embedding inference engine in Rust"
+readme = "../../README.md"
+requires-python = ">=3.11"
+license = "MIT OR Apache-2.0"
+keywords = [
+    "llm",
+    "inference",
+    "gguf",
+    "cuda",
+    "rust",
+    "quantization",
+    "speculative-decoding",
+    "local-llm",
+    "embeddings",
+    "qwen",
+    "gemma",
+    "rag",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Rust",
+]
+
+[project.urls]
+Homepage = "https://github.com/SunayHegde2006/Air.rs"
+Repository = "https://github.com/SunayHegde2006/Air.rs"
+Issues = "https://github.com/SunayHegde2006/Air.rs/issues"
+Changelog = "https://github.com/SunayHegde2006/Air.rs/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+langchain = ["langchain-core>=0.3"]
+hf = ["huggingface-hub>=0.26"]
+
+[tool.maturin]
+python-source = "python"
+module-name = "air_rs._air_rs"
+features = ["pyo3/extension-module"]
+

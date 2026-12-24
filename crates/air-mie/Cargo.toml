@@ -4,11 +4,8 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Multimodal Ingestion Engine (pure-Rust image/audio/video codecs and VisionTower/AudioEncoder loaders) for Air.rs"
 
 [dependencies]
-air-core = { path = "../air-core" }
-air-hal = { path = "../air-hal" }
-bytemuck.workspace = true
+air-core = { version = "2.1.0", path = "../air-core" }
 half.workspace = true
-thiserror.workspace = true
-tracing.workspace = true

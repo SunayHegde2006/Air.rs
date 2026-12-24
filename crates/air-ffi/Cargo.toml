@@ -4,13 +4,16 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "C/C++ ABI shared and static library bindings for Air.rs"
 
 [lib]
 name = "air"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [dependencies]
-air-core = { path = "../air-core" }
-air-engine = { path = "../air-engine" }
-air-server = { path = "../air-server" }
+air-core = { version = "2.1.0", path = "../air-core" }
+air-engine = { version = "2.1.0", path = "../air-engine" }
+air-server = { version = "2.1.0", path = "../air-server" }
+serde.workspace = true
+serde_json.workspace = true
 tokio.workspace = true

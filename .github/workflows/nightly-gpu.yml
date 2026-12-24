@@ -1,0 +1,84 @@
+name: Nightly GPU (G1-G4 + Auto-Bisect)
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  nightly-gpu:
+    name: Nightly GPU Benchmarks & Oracle Gates (sm_86)
+    runs-on: [self-hosted, sm_86]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build air-bench and air-cli
+        run: |
+          cargo build --release -p air-bench
+          cargo build --release -p air-cli
+
+      - name: Run NCU benchmark & G1 physics peak check
+        run: ./target/release/air-bench --ncu --json nightly.json --peak-check
+
+      - name: Run G2 golden logits oracle check
+        run: python3 .automation/oracles/g2_verify.py --self-check
+
+      - name: Run G5 safety fuzz suite
+        run: bash .automation/oracles/run_fuzz.sh
+
+      - name: Run G3 perplexity quality check (when dataset & ref binary are provisioned)
+        run: |
+          if [ -f dataset.sha256 ] && [ -f wiki.test.raw ] && [ -f model.gguf ] && command -v llama-perplexity >/dev/null 2>&1; then
+            bash .automation/oracles/g3_perplexity.sh --model model.gguf --dataset wiki.test.raw --sha256 dataset.sha256 --air-bin ./target/release/air-rs
+          else
+            echo "G3 dataset/model/ref-binary not provisioned on runner; skipping live perplexity run."
+          fi
+
+      - name: Run G4 performance regression gate
+        id: perf_gate
+        run: |
+          python3 .automation/oracles/perf_gate.py \
+            --current nightly.json \
+            --baseline .automation/baselines/rtx3060.json \
+            --max-regression 0.05
+
+      - name: Auto-bisect, revert, and file issue on G4 regression
+        if: failure() && steps.perf_gate.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          GOOD_SHA="$(tr -d '[:space:]' < .automation/baselines/last_good_sha)"
+          if [ -z "$GOOD_SHA" ]; then
+            echo "::error::missing .automation/baselines/last_good_sha"
+            exit 1
+          fi
+          git config user.name "air-rs-bot"
+          git config user.email "air-rs-bot@users.noreply.github.com"
+          git bisect start HEAD "$GOOD_SHA"
+          git bisect run ./scripts/perf_bisect.sh || true
+          BAD_SHA="$(git bisect visualize --oneline | head -n 1 | cut -d' ' -f1)"
+          git bisect reset
+          if [ -z "$BAD_SHA" ]; then
+            echo "::error::git bisect could not isolate regression commit"
+            exit 1
+          fi
+          git revert --no-edit "$BAD_SHA"
+          git push origin HEAD:main
+          gh issue create \
+            --title "Auto-reverted perf regression ($BAD_SHA)" \
+            --body "Nightly G4 perf gate failed (>5% regression vs .automation/baselines/rtx3060.json). Auto-bisect identified and reverted commit \`$BAD_SHA\`." \
+            --label "auto-revert"
+
+      - name: Upload nightly benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-gpu-profile
+          path: nightly.json
+          if-no-files-found: ignore

@@ -9,7 +9,10 @@ pub enum AirError {
     GgufParse(String),
 
     #[error("Invalid Tensor Shape: expected {expected:?}, got {actual:?}")]
-    InvalidShape { expected: Vec<usize>, actual: Vec<usize> },
+    InvalidShape {
+        expected: Vec<usize>,
+        actual: Vec<usize>,
+    },
 
     #[error("Quantization Error: {0}")]
     Quantization(String),

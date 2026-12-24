@@ -13,11 +13,38 @@ impl VisionPatchExtractor {
         }
     }
 
-    pub fn extract_patches_rgb(&self, rgb_data: &[u8], width: usize, height: usize) -> Result<Vec<f32>> {
+    pub fn extract_patches_rgb(
+        &self,
+        rgb_data: &[u8],
+        width: usize,
+        height: usize,
+    ) -> Result<Vec<f32>> {
+        if self.patch_size == 0
+            || self.image_size == 0
+            || !self.image_size.is_multiple_of(self.patch_size)
+        {
+            return Err(AirError::Mie(format!(
+                "Invalid vision patch config: image_size={}, patch_size={}",
+                self.image_size, self.patch_size
+            )));
+        }
         if width != self.image_size || height != self.image_size {
             return Err(AirError::Mie(format!(
                 "Image size mismatch: expected {}x{}, got {}x{}",
                 self.image_size, self.image_size, width, height
+            )));
+        }
+        let expected_bytes = width
+            .checked_mul(height)
+            .and_then(|n| n.checked_mul(3))
+            .ok_or_else(|| AirError::Mie("Image buffer size overflow".into()))?;
+        if rgb_data.len() < expected_bytes {
+            return Err(AirError::Mie(format!(
+                "RGB buffer too small: expected at least {} bytes for {}x{}, got {}",
+                expected_bytes,
+                width,
+                height,
+                rgb_data.len()
             )));
         }
 
@@ -29,7 +56,8 @@ impl VisionPatchExtractor {
         for p_y in 0..patches_per_dim {
             for p_x in 0..patches_per_dim {
                 let patch_idx = p_y * patches_per_dim + p_x;
-                let patch_out = &mut patch_tensor[patch_idx * patch_pixels..(patch_idx + 1) * patch_pixels];
+                let patch_out =
+                    &mut patch_tensor[patch_idx * patch_pixels..(patch_idx + 1) * patch_pixels];
 
                 let mut pixel_idx = 0;
                 for y in 0..self.patch_size {

@@ -1,0 +1,34 @@
+{
+  "ffn": "GeGlu",
+  "flags": [
+    "TIED_EMBEDDINGS"
+  ],
+  "gate": "None",
+  "kv_sharing": {
+    "Grouped": 2
+  },
+  "layer_pattern": {
+    "Periodic": {
+      "global_at": 1,
+      "period": 2
+    }
+  },
+  "logit_xform": {
+    "Softcap": {
+      "attn": 50.0,
+      "final_": 30.0
+    }
+  },
+  "mixer": {
+    "SlidingWindow": {
+      "window": 64
+    }
+  },
+  "norm": "RmsNormZeroCentered",
+  "norm_place": "Sandwich",
+  "position": {
+    "Rope": {
+      "theta": 10000.0
+    }
+  }
+}

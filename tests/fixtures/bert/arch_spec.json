@@ -1,0 +1,15 @@
+{
+  "ffn": "Gelu",
+  "flags": [
+    "TIED_EMBEDDINGS",
+    "BIDIRECTIONAL"
+  ],
+  "gate": "None",
+  "kv_sharing": "Full",
+  "layer_pattern": "Uniform",
+  "logit_xform": "None",
+  "mixer": "Sdpa",
+  "norm": "LayerNorm",
+  "norm_place": "Post",
+  "position": "None"
+}
