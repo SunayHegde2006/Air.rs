@@ -1222,7 +1222,9 @@ ns,cycle,Hz,byte,byte,inst,byte,byte\n\
 
     #[test]
     fn test_real_time_kernel_and_calibrate_peaks_on_rtx3060() {
-        let _ctx = CudaContext::new(0).expect("CUDA context on RTX 3060");
+        let Ok(_ctx) = CudaContext::new(0) else {
+            return; // Skip cleanly on CPU-only CI runners without CUDA driver.
+        };
         let buf = CudaBuffer::alloc(1024 * 1024).expect("cudaMalloc");
         let us = time_kernel(
             || {

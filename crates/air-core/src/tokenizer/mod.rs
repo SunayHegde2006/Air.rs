@@ -326,9 +326,7 @@ fn load_tiktoken_model(dir: &Path, sp: &HfSpecialConfig) -> Option<Box<dyn Token
     let eos_id = sp
         .eos_id
         .or_else(|| sp.eos_str.as_deref().and_then(|s| specials.get(s).copied()));
-    let pre = if encoder.len() >= 128_000
-        || sp.bos_str.as_deref() == Some("<|begin_of_text|>")
-    {
+    let pre = if encoder.len() >= 128_000 || sp.bos_str.as_deref() == Some("<|begin_of_text|>") {
         PreTokenizerKind::Llama3
     } else {
         PreTokenizerKind::Cl100kBase
@@ -682,13 +680,8 @@ pub fn load_hf_tokenizer(dir: &Path) -> Option<Box<dyn Tokenizer>> {
                 }
             }
             let (bos_id, eos_id) = resolve_ids(&vocab);
-            let mut tok = BpeTokenizer::with_special_tokens(
-                vocab,
-                merges,
-                special_tokens,
-                bos_id,
-                eos_id,
-            );
+            let mut tok =
+                BpeTokenizer::with_special_tokens(vocab, merges, special_tokens, bos_id, eos_id);
             if let Some(pre) = detect_hf_pre_tokenizer(&val) {
                 tok = tok.with_pre_tokenizer(pre);
             }

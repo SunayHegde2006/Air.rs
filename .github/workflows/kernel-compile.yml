@@ -19,6 +19,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Compile all CUDA kernels to compute_80 & compute_90 PTX and verify with ptxas
+        shell: bash
         run: |
           mkdir -p /tmp/ptx_out
           shopt -s nullglob
@@ -35,7 +36,7 @@ jobs:
 
   metal:
     name: Metal Shader Compile (macOS xcrun)
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -71,6 +72,7 @@ jobs:
         run: cargo install naga-cli --locked
 
       - name: Validate all WGSL shaders
+        shell: bash
         run: |
           shopt -s nullglob
           WGSL_FILES=(kernels/src/*.wgsl)

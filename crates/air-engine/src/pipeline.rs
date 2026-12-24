@@ -7,7 +7,9 @@ use crate::moe_offload::{ExpertTier, HybridMoePlacement};
 use crate::placement::{HardwareTier, ModelPlacementPlan};
 use crate::sampler::{Sampler, SamplingParams};
 use crate::speculative::{MtpStrategy, NgramStrategy, SpeculativeStrategy};
-use air_core::arch::primitives::{ArchSpec, Ffn, Flags, Gate, LogitXform, Mixer, Norm, NormPlace, Position};
+use air_core::arch::primitives::{
+    ArchSpec, Ffn, Flags, Gate, LogitXform, Mixer, Norm, NormPlace, Position,
+};
 use air_core::error::{AirError, Result};
 use air_core::model::gguf_parser::{GgufFile, GgufValue};
 use air_core::model::safetensors::{parse_safetensors_auto, SafeTensorInfo, SafeTensorModel};
@@ -363,9 +365,7 @@ impl LinearBackend for TieredLinearBackend {
                     std::borrow::Cow::Borrowed(w)
                 } else {
                     let store = self.packed.as_ref()?;
-                    std::borrow::Cow::Owned(
-                        store.dequantize_tensor_f32(key, self.dequant_fn).ok()?,
-                    )
+                    std::borrow::Cow::Owned(store.dequantize_tensor_f32(key, self.dequant_fn).ok()?)
                 };
                 if w_buf.len() != out_dim * in_dim {
                     return None;
@@ -409,11 +409,13 @@ impl LinearBackend for TieredLinearBackend {
             }
         } else if gpu.loader.gemm_f1_q4_prefill_v3.is_some() {
             // Batched Tensor Core MMA prefill kernel (`launch_gemm_f1_q4_prefill_v3`).
-            match unsafe { run_gpu_q4_gemm_prefill(&gpu.loader, x, rows, &mat, std::ptr::null_mut()) }
-            {
+            match unsafe {
+                run_gpu_q4_gemm_prefill(&gpu.loader, x, rows, &mat, std::ptr::null_mut())
+            } {
                 Ok(out) => {
                     self.gpu_q4_prefill_batches.fetch_add(1, Ordering::Relaxed);
-                    self.gpu_q4_matvecs.fetch_add(rows as u64, Ordering::Relaxed);
+                    self.gpu_q4_matvecs
+                        .fetch_add(rows as u64, Ordering::Relaxed);
                     if is_expert {
                         self.live_expert_gpu_calls.fetch_add(1, Ordering::Relaxed);
                     }
@@ -700,10 +702,11 @@ impl ExecutionEngine {
                         id
                     }
                 };
-                let off = usize::try_from(info.data_offset).map_err(|_| AirError::InvalidShape {
-                    expected: vec![usize::MAX],
-                    actual: vec![0],
-                })?;
+                let off =
+                    usize::try_from(info.data_offset).map_err(|_| AirError::InvalidShape {
+                        expected: vec![usize::MAX],
+                        actual: vec![0],
+                    })?;
                 packed.register_shard_tensor(
                     info.name.clone(),
                     sid,
@@ -1172,9 +1175,7 @@ impl ExecutionEngine {
 
     /// Total packed byte footprint in the attached zero-copy `mmap` `PackedWeightStore`.
     pub fn packed_store_bytes(&self) -> usize {
-        self.packed_store
-            .as_ref()
-            .map_or(0, |s| s.packed_bytes())
+        self.packed_store.as_ref().map_or(0, |s| s.packed_bytes())
     }
 
     /// Attaches a zero-copy `mmap` `PackedWeightStore` for all transformer-layer & `lm_head` ops.
@@ -1190,14 +1191,12 @@ impl ExecutionEngine {
         self.matmul_graph_history.clear();
         if let Some(ref old) = self.linear_backend {
             self.runtime_stats.gpu_q4_matvecs += old.gpu_q4_matvecs.load(Ordering::Relaxed);
-            self.runtime_stats.gpu_ptq1_0_matvecs +=
-                old.gpu_ptq1_0_matvecs.load(Ordering::Relaxed);
+            self.runtime_stats.gpu_ptq1_0_matvecs += old.gpu_ptq1_0_matvecs.load(Ordering::Relaxed);
             self.runtime_stats.gpu_q4_prefill_batches +=
                 old.gpu_q4_prefill_batches.load(Ordering::Relaxed);
             self.runtime_stats.gpu_swa_decodes += old.gpu_swa_decodes.load(Ordering::Relaxed);
             self.runtime_stats.gpu_gdn_steps += old.gpu_gdn_steps.load(Ordering::Relaxed);
-            self.runtime_stats.cpu_packed_matvecs +=
-                old.cpu_packed_matvecs.load(Ordering::Relaxed);
+            self.runtime_stats.cpu_packed_matvecs += old.cpu_packed_matvecs.load(Ordering::Relaxed);
             self.runtime_stats.cpu_f32_matvecs += old.cpu_f32_matvecs.load(Ordering::Relaxed);
             self.runtime_stats.live_expert_hits_vram +=
                 old.live_expert_gpu_calls.load(Ordering::Relaxed);
@@ -1254,7 +1253,8 @@ impl ExecutionEngine {
             })
             .unwrap_or("auto")
             .to_string();
-        let cfg_str = serde_json::to_string(&cfg_val).map_err(|e| AirError::Other(e.to_string()))?;
+        let cfg_str =
+            serde_json::to_string(&cfg_val).map_err(|e| AirError::Other(e.to_string()))?;
         let config = ForwardConfig::from_hf_config_json(&cfg_str)?;
 
         let bin_path = if let Some(wf) = manifest.get("weights_file").and_then(|v| v.as_str()) {
@@ -1568,8 +1568,7 @@ impl ExecutionEngine {
             let Some(rms_attn) = read_vec(&format!("{p}.input_layernorm.weight"), h) else {
                 return;
             };
-            let Some(rms_ffn) = read_vec(&format!("{p}.post_attention_layernorm.weight"), h)
-            else {
+            let Some(rms_ffn) = read_vec(&format!("{p}.post_attention_layernorm.weight"), h) else {
                 return;
             };
             let Some(wq) = read_vec(&format!("{p}.self_attn.q_proj.weight"), q_dim * h)
@@ -1654,8 +1653,7 @@ impl ExecutionEngine {
             if let Some(ref store) = self.packed_store {
                 if let Some(meta) = store.get_meta(name) {
                     if meta.shape.len() == 2 && meta.shape[1] == h && tok < meta.shape[0] {
-                        if let Ok(row) =
-                            store.row_f32_with(name, tok, Some(dequantize_gguf_tensor))
+                        if let Ok(row) = store.row_f32_with(name, tok, Some(dequantize_gguf_tensor))
                         {
                             return Some(row);
                         }

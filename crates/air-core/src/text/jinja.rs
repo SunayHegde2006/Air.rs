@@ -472,14 +472,22 @@ fn eval_postfix(s: &str, env: &HashMap<String, Val>) -> Result<Val> {
                     let start = if a.trim().is_empty() {
                         0
                     } else if let Val::Int(i) = eval_expr(a, env)? {
-                        if i < 0 { (len + i).max(0) } else { i.min(len) }
+                        if i < 0 {
+                            (len + i).max(0)
+                        } else {
+                            i.min(len)
+                        }
                     } else {
                         0
                     } as usize;
                     let stop = if b.trim().is_empty() {
                         len
                     } else if let Val::Int(i) = eval_expr(b, env)? {
-                        if i < 0 { (len + i).max(0) } else { i.min(len) }
+                        if i < 0 {
+                            (len + i).max(0)
+                        } else {
+                            i.min(len)
+                        }
                     } else {
                         len
                     } as usize;
@@ -641,9 +649,10 @@ fn apply_filter(val: Val, raw: &str, env: &HashMap<String, Val>) -> Result<Val> 
             Val::Map(m) => Val::Int(m.len() as i64),
             _ => Val::Int(0),
         },
-        "replace" if args.len() >= 2 => {
-            Val::Str(val.as_text().replace(&args[0].as_text(), &args[1].as_text()))
-        }
+        "replace" if args.len() >= 2 => Val::Str(
+            val.as_text()
+                .replace(&args[0].as_text(), &args[1].as_text()),
+        ),
         "default" => {
             if matches!(val, Val::Null) {
                 args.into_iter().next().unwrap_or(Val::Null)

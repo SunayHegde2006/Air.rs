@@ -468,7 +468,8 @@ mod tests {
         assert_eq!(out, "<BOS>[S]Sys[/S][U]Hi[/U][A]<EOS>");
 
         // Quote-aware tag close and bracket/colon subscripts
-        let quoted_tpl = "{{ \"a}}b\" }}{% for m in messages %}{{ m['a:b'] }}{{ m['a]b'] }}{% endfor %}";
+        let quoted_tpl =
+            "{{ \"a}}b\" }}{% for m in messages %}{{ m['a:b'] }}{{ m['a]b'] }}{% endfor %}";
         let qout =
             ChatTemplateFormatter::format_with_template(quoted_tpl, &msgs, None, false, "", "")
                 .unwrap();

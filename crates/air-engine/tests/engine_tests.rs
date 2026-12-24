@@ -1,7 +1,6 @@
 use air_core::arch::primitives::{Ffn, Flags, Mixer};
 use air_core::ops::forward::PoolingKind;
 use air_core::types::TokenId;
-use air_engine::DecodeExecutor;
 use air_engine::fsm_grammar::FsmGrammarEngine;
 use air_engine::lora::{AdapterCache, AdapterId, LoraAdapter, LoraLinear, MultiLoraPool};
 use air_engine::pipeline::ExecutionEngine;
@@ -10,6 +9,7 @@ use air_engine::speculative::{
     auto_select_strategy, DFlashStrategy, DSparkStrategy, Eagle2Strategy, LookaheadStrategy,
     MedusaStrategy, MtpStrategy, NgramStrategy, SpeculativeStrategy,
 };
+use air_engine::DecodeExecutor;
 use air_uqe::SubBitQuantizer;
 use std::path::PathBuf;
 
@@ -1272,13 +1272,21 @@ fn test_runtime_placement_policy_gdn_cache_and_live_expert_trace() {
     eng.set_speculative_strategy(Box::new(NgramStrategy::new(3)));
 
     let hw = HardwareBudget::default();
-    let mut plan = plan_placement("qwen3_next", &eng.forward_engine().config, &hw, 128, 4.5, 0, 0, 0);
+    let mut plan = plan_placement(
+        "qwen3_next",
+        &eng.forward_engine().config,
+        &hw,
+        128,
+        4.5,
+        0,
+        0,
+        0,
+    );
     // Force LM head to GPU VRAM first.
-    if let Some(c) = plan
-        .components
-        .iter_mut()
-        .find(|c| c.component.to_ascii_lowercase().contains("lm head") || c.component.to_ascii_lowercase().contains("embedding"))
-    {
+    if let Some(c) = plan.components.iter_mut().find(|c| {
+        c.component.to_ascii_lowercase().contains("lm head")
+            || c.component.to_ascii_lowercase().contains("embedding")
+    }) {
         c.tier = HardwareTier::GpuVram;
     }
     eng.set_placement_plan(Some(plan.clone()));
@@ -1292,7 +1300,10 @@ fn test_runtime_placement_policy_gdn_cache_and_live_expert_trace() {
     eng.step(&mut hist, &params).unwrap();
 
     let s_gpu = eng.runtime_stats();
-    assert!(s_gpu.gdn_cache_hits > 0, "expected GDN persistent cache hits");
+    assert!(
+        s_gpu.gdn_cache_hits > 0,
+        "expected GDN persistent cache hits"
+    );
     assert_eq!(s_gpu.lm_head_tier, Some(HardwareTier::GpuVram));
     let gpu_calls_before = s_gpu.gpu_q4_matvecs;
     let cpu_calls_before = s_gpu.cpu_f32_matvecs;
@@ -1336,8 +1347,16 @@ fn test_runtime_placement_policy_gdn_cache_and_live_expert_trace() {
     let moe_dir =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/glm5");
     let mut moe_eng = ExecutionEngine::from_model_dir(&moe_dir).unwrap();
-    let moe_plan =
-        plan_placement("glm5", &moe_eng.forward_engine().config, &hw, 128, 4.5, 0, 0, 0);
+    let moe_plan = plan_placement(
+        "glm5",
+        &moe_eng.forward_engine().config,
+        &hw,
+        128,
+        4.5,
+        0,
+        0,
+        0,
+    );
     moe_eng.set_placement_plan(Some(moe_plan));
     let _ = moe_eng.forward_logits(&[1, 2, 3]).unwrap();
     let ms = moe_eng.runtime_stats();
@@ -1402,9 +1421,7 @@ fn test_zero_copy_mmap_all_layers_and_cuda_q4_dispatch() {
         }
         out
     };
-    let f32_vec = |vals: &[f32]| -> Vec<u8> {
-        vals.iter().flat_map(|v| v.to_le_bytes()).collect()
-    };
+    let f32_vec = |vals: &[f32]| -> Vec<u8> { vals.iter().flat_map(|v| v.to_le_bytes()).collect() };
 
     let mut kv = Vec::new();
     let mut cnt = 0u64;
@@ -1419,20 +1436,70 @@ fn test_zero_copy_mmap_all_layers_and_cuda_q4_dispatch() {
 
     let ones64 = f32_vec(&[1.0f32; 64]);
     let mut tensors: Vec<(String, Vec<u64>, u32, Vec<u8>)> = vec![
-        ("token_embd.weight".into(), vec![64, 32], 2, q4_mat(32, 64, 1)),
+        (
+            "token_embd.weight".into(),
+            vec![64, 32],
+            2,
+            q4_mat(32, 64, 1),
+        ),
         ("output.weight".into(), vec![64, 32], 2, q4_mat(32, 64, 2)),
         ("output_norm.weight".into(), vec![64], 0, ones64.clone()),
     ];
     for l in 0..2usize {
-        tensors.push((format!("blk.{l}.attn_norm.weight"), vec![64], 0, ones64.clone()));
-        tensors.push((format!("blk.{l}.ffn_norm.weight"), vec![64], 0, ones64.clone()));
-        tensors.push((format!("blk.{l}.attn_q.weight"), vec![64, 64], 2, q4_mat(64, 64, 10 + l)));
-        tensors.push((format!("blk.{l}.attn_k.weight"), vec![64, 32], 2, q4_mat(32, 64, 20 + l)));
-        tensors.push((format!("blk.{l}.attn_v.weight"), vec![64, 32], 2, q4_mat(32, 64, 30 + l)));
-        tensors.push((format!("blk.{l}.attn_output.weight"), vec![64, 64], 2, q4_mat(64, 64, 40 + l)));
-        tensors.push((format!("blk.{l}.ffn_gate.weight"), vec![64, 128], 2, q4_mat(128, 64, 50 + l)));
-        tensors.push((format!("blk.{l}.ffn_up.weight"), vec![64, 128], 2, q4_mat(128, 64, 60 + l)));
-        tensors.push((format!("blk.{l}.ffn_down.weight"), vec![128, 64], 2, q4_mat(64, 128, 70 + l)));
+        tensors.push((
+            format!("blk.{l}.attn_norm.weight"),
+            vec![64],
+            0,
+            ones64.clone(),
+        ));
+        tensors.push((
+            format!("blk.{l}.ffn_norm.weight"),
+            vec![64],
+            0,
+            ones64.clone(),
+        ));
+        tensors.push((
+            format!("blk.{l}.attn_q.weight"),
+            vec![64, 64],
+            2,
+            q4_mat(64, 64, 10 + l),
+        ));
+        tensors.push((
+            format!("blk.{l}.attn_k.weight"),
+            vec![64, 32],
+            2,
+            q4_mat(32, 64, 20 + l),
+        ));
+        tensors.push((
+            format!("blk.{l}.attn_v.weight"),
+            vec![64, 32],
+            2,
+            q4_mat(32, 64, 30 + l),
+        ));
+        tensors.push((
+            format!("blk.{l}.attn_output.weight"),
+            vec![64, 64],
+            2,
+            q4_mat(64, 64, 40 + l),
+        ));
+        tensors.push((
+            format!("blk.{l}.ffn_gate.weight"),
+            vec![64, 128],
+            2,
+            q4_mat(128, 64, 50 + l),
+        ));
+        tensors.push((
+            format!("blk.{l}.ffn_up.weight"),
+            vec![64, 128],
+            2,
+            q4_mat(128, 64, 60 + l),
+        ));
+        tensors.push((
+            format!("blk.{l}.ffn_down.weight"),
+            vec![128, 64],
+            2,
+            q4_mat(64, 128, 70 + l),
+        ));
     }
 
     let mut file = Vec::new();
@@ -1488,7 +1555,16 @@ fn test_zero_copy_mmap_all_layers_and_cuda_q4_dispatch() {
     // 3. All-layer CUDA Q4 dispatch under GpuVram placement.
     packed.set_speculative_strategy(Box::new(NgramStrategy::new(3)));
     let hw = HardwareBudget::default();
-    let mut plan = plan_placement("llama_q4_0_2l", &packed.forward_engine().config, &hw, 128, 4.5, 0, 0, 0);
+    let mut plan = plan_placement(
+        "llama_q4_0_2l",
+        &packed.forward_engine().config,
+        &hw,
+        128,
+        4.5,
+        0,
+        0,
+        0,
+    );
     for c in &mut plan.components {
         c.tier = HardwareTier::GpuVram;
     }
@@ -1574,7 +1650,9 @@ fn test_3d_fused_moe_gguf_zero_copy_mmap_parity() {
         let blocks = n_elems / 32;
         let mut out = Vec::with_capacity(blocks * 18);
         for b in 0..blocks {
-            out.extend_from_slice(&half::f16::from_f32(0.02 + ((b + seed) % 3) as f32 * 0.005).to_le_bytes());
+            out.extend_from_slice(
+                &half::f16::from_f32(0.02 + ((b + seed) % 3) as f32 * 0.005).to_le_bytes(),
+            );
             for j in 0..16 {
                 let lo = ((b * 3 + j * 5 + seed) % 16) as u8;
                 let hi = ((b * 7 + j * 2 + seed) % 16) as u8;
@@ -1583,9 +1661,7 @@ fn test_3d_fused_moe_gguf_zero_copy_mmap_parity() {
         }
         out
     };
-    let f32_vec = |vals: &[f32]| -> Vec<u8> {
-        vals.iter().flat_map(|v| v.to_le_bytes()).collect()
-    };
+    let f32_vec = |vals: &[f32]| -> Vec<u8> { vals.iter().flat_map(|v| v.to_le_bytes()).collect() };
 
     let mut kv = Vec::new();
     let mut cnt = 0u64;
@@ -1611,12 +1687,37 @@ fn test_3d_fused_moe_gguf_zero_copy_mmap_parity() {
         ("blk.0.attn_q.weight", vec![32, 32], 2, q4_bytes(32 * 32, 3)),
         ("blk.0.attn_k.weight", vec![32, 32], 2, q4_bytes(32 * 32, 4)),
         ("blk.0.attn_v.weight", vec![32, 32], 2, q4_bytes(32 * 32, 5)),
-        ("blk.0.attn_output.weight", vec![32, 32], 2, q4_bytes(32 * 32, 6)),
-        ("blk.0.ffn_gate_inp.weight", vec![32, 4], 0, f32_vec(&vec![0.1f32; 128])),
+        (
+            "blk.0.attn_output.weight",
+            vec![32, 32],
+            2,
+            q4_bytes(32 * 32, 6),
+        ),
+        (
+            "blk.0.ffn_gate_inp.weight",
+            vec![32, 4],
+            0,
+            f32_vec(&vec![0.1f32; 128]),
+        ),
         // 3D fused MoE expert tensors [in=32, out=32, n_exp=4] (GGUF dims reversed -> [4, 32, 32])
-        ("blk.0.ffn_gate_exps.weight", vec![32, 32, 4], 2, q4_bytes(4 * 32 * 32, 7)),
-        ("blk.0.ffn_up_exps.weight", vec![32, 32, 4], 2, q4_bytes(4 * 32 * 32, 8)),
-        ("blk.0.ffn_down_exps.weight", vec![32, 32, 4], 2, q4_bytes(4 * 32 * 32, 9)),
+        (
+            "blk.0.ffn_gate_exps.weight",
+            vec![32, 32, 4],
+            2,
+            q4_bytes(4 * 32 * 32, 7),
+        ),
+        (
+            "blk.0.ffn_up_exps.weight",
+            vec![32, 32, 4],
+            2,
+            q4_bytes(4 * 32 * 32, 8),
+        ),
+        (
+            "blk.0.ffn_down_exps.weight",
+            vec![32, 32, 4],
+            2,
+            q4_bytes(4 * 32 * 32, 9),
+        ),
     ];
 
     let mut file = Vec::new();
@@ -1651,7 +1752,11 @@ fn test_3d_fused_moe_gguf_zero_copy_mmap_parity() {
     let eager_f32 = eager.weight_store_f32_bytes();
     let packed_f32 = packed.weight_store_f32_bytes();
     // Only 3 * 32-elem norms = 384 bytes in f32! All 3D fused experts + 2D weights stay in mmap!
-    assert_eq!(packed_f32, 3 * 32 * 4, "3D fused MoE experts must not expand into f32 WeightStore");
+    assert_eq!(
+        packed_f32,
+        3 * 32 * 4,
+        "3D fused MoE experts must not expand into f32 WeightStore"
+    );
     assert!(packed_f32 * 100 < eager_f32);
 
     let toks = [1u32, 2, 3];
@@ -1679,8 +1784,8 @@ fn test_safetensors_mmap_air_ice_and_ptq1_0_gpu_wiring() {
     use air_engine::pipeline::KvCompressionMode;
 
     // 1. SafeTensors zero-copy mmap parity vs eager load on golden llama fixture
-    let fixture_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../tests/fixtures/llama");
+    let fixture_dir =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/llama");
     let eager = ExecutionEngine::from_model_dir(&fixture_dir).unwrap();
     let mut mmap_eng = ExecutionEngine::from_model_dir_packed(&fixture_dir).unwrap();
     let packed_store = mmap_eng.packed_store().expect("safetensors packed store");
@@ -1732,8 +1837,8 @@ fn test_engine_multilayer_graph_determinism_on_gqa_fixture() {
         return;
     }
 
-    let fixture_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../tests/fixtures/llama");
+    let fixture_dir =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/llama");
     let params = SamplingParams {
         temperature: 0.0,
         ..Default::default()
@@ -1742,8 +1847,16 @@ fn test_engine_multilayer_graph_determinism_on_gqa_fixture() {
     for run in 0..3 {
         let mut gpu_eng = ExecutionEngine::from_model_dir(&fixture_dir).unwrap();
         let hw = HardwareBudget::default();
-        let mut plan =
-            plan_placement("llama", &gpu_eng.forward_engine().config, &hw, 256, 2.0, 0, 0, 0);
+        let mut plan = plan_placement(
+            "llama",
+            &gpu_eng.forward_engine().config,
+            &hw,
+            256,
+            2.0,
+            0,
+            0,
+            0,
+        );
         for c in &mut plan.components {
             c.tier = HardwareTier::GpuVram;
         }

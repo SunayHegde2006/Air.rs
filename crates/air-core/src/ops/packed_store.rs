@@ -131,7 +131,10 @@ impl std::fmt::Debug for PackedWeightStore {
             .field("tensors", &self.tensors.len())
             .field("packed_bytes", &self.packed_bytes())
             .field("mmap", &self.mapped.is_some())
-            .field("shards", &(usize::from(self.mapped.is_some()) + self.extra_maps.len()))
+            .field(
+                "shards",
+                &(usize::from(self.mapped.is_some()) + self.extra_maps.len()),
+            )
             .finish()
     }
 }
@@ -214,7 +217,9 @@ impl PackedWeightStore {
         byte_len: usize,
     ) -> Result<()> {
         let backing_len = self.shard_len(shard_idx).ok_or_else(|| {
-            AirError::Config(format!("PackedWeightStore shard {shard_idx} does not exist"))
+            AirError::Config(format!(
+                "PackedWeightStore shard {shard_idx} does not exist"
+            ))
         })?;
         let end = offset
             .checked_add(byte_len)
@@ -399,7 +404,11 @@ impl PackedWeightStore {
                 for b in 0..bpr {
                     let blk = &s[b * 18..(b + 1) * 18];
                     let scale = f16::from_le_bytes([blk[0], blk[1]]).to_f32();
-                    dequantize_q4_0_nibble_block(&blk[2..18], scale, &mut out[b * 32..(b + 1) * 32]);
+                    dequantize_q4_0_nibble_block(
+                        &blk[2..18],
+                        scale,
+                        &mut out[b * 32..(b + 1) * 32],
+                    );
                 }
             }
             DType::Q8_0 if in_dim.is_multiple_of(32) => {
@@ -483,12 +492,12 @@ impl PackedWeightStore {
         }
 
         let check_bytes = |row_bytes: usize| -> Result<()> {
-            let need = out_dim.checked_mul(row_bytes).ok_or_else(|| {
-                AirError::InvalidShape {
+            let need = out_dim
+                .checked_mul(row_bytes)
+                .ok_or_else(|| AirError::InvalidShape {
                     expected: vec![usize::MAX],
                     actual: vec![bytes.len()],
-                }
-            })?;
+                })?;
             if bytes.len() < need {
                 return Err(AirError::InvalidShape {
                     expected: vec![need],
@@ -500,10 +509,12 @@ impl PackedWeightStore {
 
         match meta.dtype {
             DType::F32 => {
-                let row_bytes = in_dim.checked_mul(4).ok_or_else(|| AirError::InvalidShape {
-                    expected: vec![usize::MAX],
-                    actual: vec![bytes.len()],
-                })?;
+                let row_bytes = in_dim
+                    .checked_mul(4)
+                    .ok_or_else(|| AirError::InvalidShape {
+                        expected: vec![usize::MAX],
+                        actual: vec![bytes.len()],
+                    })?;
                 check_bytes(row_bytes)?;
                 shard_rows(&mut out, n_threads, |o_start, o_chunk| {
                     let mut scratch = vec![0.0f32; in_dim];
@@ -518,10 +529,12 @@ impl PackedWeightStore {
                 });
             }
             DType::F16 => {
-                let row_bytes = in_dim.checked_mul(2).ok_or_else(|| AirError::InvalidShape {
-                    expected: vec![usize::MAX],
-                    actual: vec![bytes.len()],
-                })?;
+                let row_bytes = in_dim
+                    .checked_mul(2)
+                    .ok_or_else(|| AirError::InvalidShape {
+                        expected: vec![usize::MAX],
+                        actual: vec![bytes.len()],
+                    })?;
                 check_bytes(row_bytes)?;
                 shard_rows(&mut out, n_threads, |o_start, o_chunk| {
                     let mut scratch = vec![0.0f32; in_dim];
@@ -536,10 +549,12 @@ impl PackedWeightStore {
                 });
             }
             DType::BF16 => {
-                let row_bytes = in_dim.checked_mul(2).ok_or_else(|| AirError::InvalidShape {
-                    expected: vec![usize::MAX],
-                    actual: vec![bytes.len()],
-                })?;
+                let row_bytes = in_dim
+                    .checked_mul(2)
+                    .ok_or_else(|| AirError::InvalidShape {
+                        expected: vec![usize::MAX],
+                        actual: vec![bytes.len()],
+                    })?;
                 check_bytes(row_bytes)?;
                 shard_rows(&mut out, n_threads, |o_start, o_chunk| {
                     let mut scratch = vec![0.0f32; in_dim];
@@ -614,8 +629,7 @@ impl PackedWeightStore {
                     });
                 if let Some((row_bytes, row0)) = row_probe {
                     out[0] = dot_f32_fast(x, &row0[..in_dim]);
-                    let first_err: std::sync::Mutex<Option<AirError>> =
-                        std::sync::Mutex::new(None);
+                    let first_err: std::sync::Mutex<Option<AirError>> = std::sync::Mutex::new(None);
                     shard_rows(&mut out[1..], n_threads, |o_start, o_chunk| {
                         for (local_o, dst) in o_chunk.iter_mut().enumerate() {
                             let o = 1 + o_start + local_o;
@@ -814,9 +828,7 @@ mod tests {
                 .map(|c| f32::from_le_bytes(*c))
                 .collect())
         }
-        let ys = s_stream
-            .matvec_f32_with("q", &x, Some(row_cb))
-            .unwrap();
+        let ys = s_stream.matvec_f32_with("q", &x, Some(row_cb)).unwrap();
         assert_eq!(ys, ya);
 
         // Mixing insert_owned and add_mapped_shard in the same store must not alias shard 0.

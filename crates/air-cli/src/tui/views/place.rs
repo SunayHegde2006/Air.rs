@@ -140,7 +140,11 @@ pub fn render(f: &mut Frame<'_>, area: Rect, app: &App, theme: &Theme) {
     };
     let rs = &app.runtime_stats;
     let exp_txt = if rs.live_expert_total_calls > 0 {
-        let tag = if rs.expert_split_is_live { "Exp" } else { "Exp~" };
+        let tag = if rs.expert_split_is_live {
+            "Exp"
+        } else {
+            "Exp~"
+        };
         format!(
             " · {tag}={}/{}",
             rs.live_expert_hits_vram, rs.live_expert_calls_cpu

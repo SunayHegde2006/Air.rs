@@ -19,7 +19,8 @@ try:
 except ImportError:
     from langchain_air_rs import BaseMessage as HumanMessage  # type: ignore[assignment]
 
-    SystemMessage = HumanMessage  # type: ignore[assignment,misc]
+    class SystemMessage(HumanMessage):  # type: ignore[no-redef,misc]
+        type: str = "system"
 
 
 class _AirTestHandler(BaseHTTPRequestHandler):
@@ -134,7 +135,8 @@ class TestLangChainAirRS(unittest.TestCase):
                 mod.Engine = _Engine  # type: ignore[attr-defined]
                 sys.modules["air_rs"] = mod
 
-            chat = ChatAirRS(model="local-test", model_path="dummy.gguf", use_local_engine=True, max_tokens=4)
+            fixture_path = str(Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "llama")
+            chat = ChatAirRS(model="local-test", model_path=fixture_path, use_local_engine=True, max_tokens=4)
             out = chat.invoke([HumanMessage(content="ping")])
             self.assertTrue(len(out.content) > 0)
         finally:

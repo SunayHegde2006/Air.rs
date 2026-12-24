@@ -302,15 +302,13 @@ fn render_modal(f: &mut Frame<'_>, area: Rect, app: &App, theme: &Theme) {
         Modal::LoadDrafterCkpt { buf } => {
             render_text_modal(f, area, " Drafter SafeTensors Checkpoint Path ", buf, theme)
         }
-        Modal::PlaceModel { buf } => {
-            render_text_modal(
-                f,
-                area,
-                " Plan Model Path (.gguf or SafeTensors dir) ",
-                buf,
-                theme,
-            )
-        }
+        Modal::PlaceModel { buf } => render_text_modal(
+            f,
+            area,
+            " Plan Model Path (.gguf or SafeTensors dir) ",
+            buf,
+            theme,
+        ),
         Modal::HfToken { buf } => {
             let masked: String = "•".repeat(buf.chars().count());
             render_text_modal(

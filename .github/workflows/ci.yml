@@ -92,11 +92,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Run air-bench sanity pass
-        run: cargo run --release -p air-bench
-
-      - name: Validate benchmark JSON output
+        shell: bash
         run: |
-          python3 - <<'PY'
+          if ldconfig -p 2>/dev/null | grep -q libcuda\.so\.1; then
+            cargo run --release -p air-bench
+            python3 - <<'PY'
           import json, math
           from pathlib import Path
           data = json.loads(Path("kernel_profile.json").read_text(encoding="utf-8"))
@@ -107,6 +107,11 @@ jobs:
               assert math.isfinite(avg_us) and avg_us > 0.0, f"invalid avg_us in {k['name']}"
           print(f"BENCHMARK_SANITY_OK ({len(kernels)} kernels)")
           PY
+          else
+            echo "No CUDA driver on runner; building air-bench and verifying G1 physics unit tests."
+            cargo build --release -p air-bench
+            cargo test -p air-bench --lib
+          fi
 
   golden-logits:
     name: G2 Golden Logits
@@ -165,7 +170,7 @@ jobs:
           pip install --force-reinstall dist/*.whl
           python3 - <<'PY'
           import air_rs
-          eng = air_rs.Engine("mock.gguf", vocab_size=256)
+          eng = air_rs.Engine("tests/fixtures/llama", vocab_size=256)
           out = eng.generate("hello", 4)
           assert "token_" in out, f"unexpected output: {out}"
           print("PYTHON_API_OK:", out)

@@ -636,8 +636,7 @@ impl WeightStore {
     }
 
     pub fn has_key(&self, name: &str) -> bool {
-        self.tensors.contains_key(name)
-            || self.packed.as_ref().is_some_and(|p| p.contains(name))
+        self.tensors.contains_key(name) || self.packed.as_ref().is_some_and(|p| p.contains(name))
     }
 
     pub fn from_safetensors(model: &SafeTensorModel) -> Result<Self> {
@@ -890,9 +889,7 @@ impl ArchForwardEngine {
                 LinearWeight::F32(_, _, w) => Some(*w),
                 LinearWeight::Packed(_, _) => None,
             };
-            if let Some(res) =
-                backend.linear(lw.key(), &x_in, rows, in_dim, out_dim, bias, f32_w)
-            {
+            if let Some(res) = backend.linear(lw.key(), &x_in, rows, in_dim, out_dim, bias, f32_w) {
                 return res;
             }
         }
@@ -1317,7 +1314,9 @@ impl ArchForwardEngine {
     ) -> Result<Vec<f32>> {
         let slot = cache.slot_for(layer);
         match self.config.spec.mixer_for_layer(layer) {
-            Mixer::Sdpa => self.forward_attention_cached(layer, x, seq_len, pos_offset, None, cache),
+            Mixer::Sdpa => {
+                self.forward_attention_cached(layer, x, seq_len, pos_offset, None, cache)
+            }
             Mixer::SlidingWindow { window } => {
                 self.forward_attention_cached(layer, x, seq_len, pos_offset, Some(window), cache)
             }
@@ -1359,9 +1358,15 @@ impl ArchForwardEngine {
                 }
                 self.forward_rwkv(layer, x, seq_len, version, Some(st))
             }
-            Mixer::LearnedSparse { indexer_dim, top_k } => {
-                self.forward_learned_sparse(layer, x, seq_len, indexer_dim, top_k, pos_offset, Some(cache))
-            }
+            Mixer::LearnedSparse { indexer_dim, top_k } => self.forward_learned_sparse(
+                layer,
+                x,
+                seq_len,
+                indexer_dim,
+                top_k,
+                pos_offset,
+                Some(cache),
+            ),
             Mixer::LightningAttn { decay } => {
                 let st = cache.gdn.entry(slot).or_default();
                 if pos_offset > 0 && !st.state.is_empty() {
@@ -1415,7 +1420,8 @@ impl ArchForwardEngine {
                     } else {
                         x.to_vec()
                     };
-                    let mixed = self.forward_mixer_cached(layer, &normed, seq_len, pos_offset, cache)?;
+                    let mixed =
+                        self.forward_mixer_cached(layer, &normed, seq_len, pos_offset, cache)?;
                     add_vecs(x, &mixed)
                 }
                 NormPlace::Post => {
@@ -1451,7 +1457,8 @@ impl ArchForwardEngine {
                     } else {
                         x.to_vec()
                     };
-                    let mixed = self.forward_mixer_cached(layer, &normed, seq_len, pos_offset, cache)?;
+                    let mixed =
+                        self.forward_mixer_cached(layer, &normed, seq_len, pos_offset, cache)?;
                     let (post_w, post_b) = self.layer_norm_weights(
                         layer,
                         &[format!("model.layers.{layer}.post_attention_layernorm")],
@@ -1884,7 +1891,8 @@ impl ArchForwardEngine {
                         .weights
                         .resolve_opt(&[format!("{p_attn}.o_proj.bias")])
                         .map(|(_, b)| b);
-                    let out = self.linear_act_lw(&attn_out, seq_len, out_lw.shape()[1], &out_lw, out_b)?;
+                    let out =
+                        self.linear_act_lw(&attn_out, seq_len, out_lw.shape()[1], &out_lw, out_b)?;
                     return Ok(out);
                 }
             }
@@ -3447,10 +3455,7 @@ impl ArchForwardEngine {
             }
             entry.0.extend_from_slice(&c_kv);
             entry.1.extend_from_slice(&k_r);
-            (
-                Cow::Owned(entry.0.clone()),
-                Cow::Owned(entry.1.clone()),
-            )
+            (Cow::Owned(entry.0.clone()), Cow::Owned(entry.1.clone()))
         } else {
             (Cow::Borrowed(&c_kv), Cow::Borrowed(&k_r))
         };
@@ -4149,10 +4154,9 @@ impl ArchForwardEngine {
 
         if let Some(ref mut c) = cache {
             let slot = c.slot_for(layer);
-            let entry = c
-                .kv
-                .entry(slot)
-                .or_insert_with(|| (Vec::new(), Vec::new(), kv_dim, head_dim));
+            let entry =
+                c.kv.entry(slot)
+                    .or_insert_with(|| (Vec::new(), Vec::new(), kv_dim, head_dim));
             if entry.2 != kv_dim || entry.3 != head_dim {
                 entry.0.clear();
                 entry.1.clear();
@@ -4302,8 +4306,8 @@ impl ArchForwardEngine {
                 let kv_h = h / heads_per_kv;
                 let q_vec = &q[t * q_dim + h * head_dim..t * q_dim + (h + 1) * head_dim];
                 for (idx, &(s, _)) in candidates.iter().enumerate() {
-                    let k_vec = &k_all
-                        [s * kv_dim + kv_h * head_dim..s * kv_dim + (kv_h + 1) * head_dim];
+                    let k_vec =
+                        &k_all[s * kv_dim + kv_h * head_dim..s * kv_dim + (kv_h + 1) * head_dim];
                     scores[idx] = dot(q_vec, k_vec) * scale;
                 }
                 softmax(&mut scores);
@@ -4312,8 +4316,8 @@ impl ArchForwardEngine {
                     &mut attn_out[t * q_dim + h * head_dim..t * q_dim + (h + 1) * head_dim];
                 for (idx, &(s, _)) in candidates.iter().enumerate() {
                     let p = scores[idx];
-                    let v_vec = &v_all
-                        [s * kv_dim + kv_h * head_dim..s * kv_dim + (kv_h + 1) * head_dim];
+                    let v_vec =
+                        &v_all[s * kv_dim + kv_h * head_dim..s * kv_dim + (kv_h + 1) * head_dim];
                     for d in 0..head_dim {
                         out_head[d] += p * v_vec[d];
                     }
@@ -4782,9 +4786,7 @@ impl ArchForwardEngine {
                 moe_dims.routed_scaling_factor,
             );
             if let Ok(mut trace) = self.expert_trace.lock() {
-                let counts = trace
-                    .entry(layer)
-                    .or_insert_with(|| vec![0u64; n_routed]);
+                let counts = trace.entry(layer).or_insert_with(|| vec![0u64; n_routed]);
                 if counts.len() < n_routed {
                     counts.resize(n_routed, 0);
                 }
@@ -4832,10 +4834,7 @@ impl ArchForwardEngine {
     ) -> Result<Option<Vec<f32>>> {
         for sub in ["shared_expert", "shared_experts"] {
             let prefix = format!("{p_mlp}.{sub}");
-            if self
-                .weights
-                .has_key(&format!("{prefix}.gate_proj.weight"))
-            {
+            if self.weights.has_key(&format!("{prefix}.gate_proj.weight")) {
                 return Ok(Some(
                     self.dense_gated_ffn(&prefix, x, seq_len, h_dim, silu)?,
                 ));
@@ -6691,8 +6690,8 @@ mod tests {
 
     #[test]
     fn test_gdn_persistent_state_incremental_parity() {
-        let dir =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/qwen3_next");
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/fixtures/qwen3_next");
         let st_path = dir.join("model.safetensors");
         let cfg_raw = std::fs::read_to_string(dir.join("config.json")).unwrap();
         let fc = ForwardConfig::from_hf_config_json(&cfg_raw).unwrap();
@@ -6787,9 +6786,8 @@ mod tests {
             .join("../../tests/fixtures/deepseek_v2");
         let cfg_raw = std::fs::read_to_string(dir.join("config.json")).unwrap();
         let fc = ForwardConfig::from_hf_config_json(&cfg_raw).unwrap();
-        let st =
-            crate::model::safetensors::parse_safetensors_auto(&dir.join("model.safetensors"))
-                .unwrap();
+        let st = crate::model::safetensors::parse_safetensors_auto(&dir.join("model.safetensors"))
+            .unwrap();
         let mut ws = WeightStore::new();
         for info in &st.tensors {
             ws.insert(&info.name, info.shape.clone(), info.read_f32_vec().unwrap())
@@ -6803,7 +6801,9 @@ mod tests {
         let mut cache = SessionCache::new();
         let mut last = Vec::new();
         for i in 1..=tokens.len() {
-            last = eng.forward_next_token_cached(&tokens[..i], &mut cache).unwrap();
+            last = eng
+                .forward_next_token_cached(&tokens[..i], &mut cache)
+                .unwrap();
         }
         assert!(cache.gdn_cache_hits() > 0, "MLA must reuse latent KV cache");
         let ref_last = &full[(tokens.len() - 1) * vocab..tokens.len() * vocab];
@@ -6834,7 +6834,8 @@ mod tests {
         };
         rws.insert("model.embed_tokens.weight", vec![8, 8], ramp(64, 0.2))
             .unwrap();
-        rws.insert("model.norm.weight", vec![8], vec![1.0; 8]).unwrap();
+        rws.insert("model.norm.weight", vec![8], vec![1.0; 8])
+            .unwrap();
         for k in ["receptance", "key", "value", "output"] {
             rws.insert(
                 format!("model.layers.0.self_attn.{k}.weight"),
@@ -6843,12 +6844,24 @@ mod tests {
             )
             .unwrap();
         }
-        rws.insert("model.layers.0.mlp.gate_proj.weight", vec![16, 8], ramp(128, 0.1))
-            .unwrap();
-        rws.insert("model.layers.0.mlp.up_proj.weight", vec![16, 8], ramp(128, 0.1))
-            .unwrap();
-        rws.insert("model.layers.0.mlp.down_proj.weight", vec![8, 16], ramp(128, 0.1))
-            .unwrap();
+        rws.insert(
+            "model.layers.0.mlp.gate_proj.weight",
+            vec![16, 8],
+            ramp(128, 0.1),
+        )
+        .unwrap();
+        rws.insert(
+            "model.layers.0.mlp.up_proj.weight",
+            vec![16, 8],
+            ramp(128, 0.1),
+        )
+        .unwrap();
+        rws.insert(
+            "model.layers.0.mlp.down_proj.weight",
+            vec![8, 16],
+            ramp(128, 0.1),
+        )
+        .unwrap();
         let rwkv_eng = ArchForwardEngine::new(rwkv_cfg, rws);
         assert!(rwkv_eng.supports_incremental_kv());
         let rfull = rwkv_eng.forward_logits(&tokens).unwrap();
@@ -6859,7 +6872,10 @@ mod tests {
                 .forward_next_token_cached(&tokens[..i], &mut rcache)
                 .unwrap();
         }
-        assert!(rcache.gdn_cache_hits() > 0, "RWKV must reuse persistent wkv state");
+        assert!(
+            rcache.gdn_cache_hits() > 0,
+            "RWKV must reuse persistent wkv state"
+        );
         let rref = &rfull[(tokens.len() - 1) * 8..tokens.len() * 8];
         let rerr = rref
             .iter()
@@ -6872,36 +6888,46 @@ mod tests {
     #[test]
     fn test_all_9_mixers_and_dar_persistent_state_parity() {
         // 1. GLM-5 LearnedSparse + MoE fixture.
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../tests/fixtures/glm5");
+        let dir =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/glm5");
         let cfg_raw = std::fs::read_to_string(dir.join("config.json")).unwrap();
         let fc = ForwardConfig::from_hf_config_json(&cfg_raw).unwrap();
-        let st =
-            crate::model::safetensors::parse_safetensors_auto(&dir.join("model.safetensors"))
-                .unwrap();
+        let st = crate::model::safetensors::parse_safetensors_auto(&dir.join("model.safetensors"))
+            .unwrap();
         let mut ws = WeightStore::new();
         for info in &st.tensors {
             ws.insert(&info.name, info.shape.clone(), info.read_f32_vec().unwrap())
                 .unwrap();
         }
         let eng = ArchForwardEngine::new(fc, ws);
-        assert!(eng.supports_incremental_kv(), "GLM-5 LearnedSparse must cache state");
+        assert!(
+            eng.supports_incremental_kv(),
+            "GLM-5 LearnedSparse must cache state"
+        );
         let tokens = [1u32, 3, 5, 7, 11];
         let full = eng.forward_logits(&tokens).unwrap();
         let vocab = eng.config.vocab_size;
         let mut cache = SessionCache::new();
         let mut last = Vec::new();
         for i in 1..=tokens.len() {
-            last = eng.forward_next_token_cached(&tokens[..i], &mut cache).unwrap();
+            last = eng
+                .forward_next_token_cached(&tokens[..i], &mut cache)
+                .unwrap();
         }
-        assert!(cache.gdn_cache_hits() > 0, "LearnedSparse must reuse KV cache");
+        assert!(
+            cache.gdn_cache_hits() > 0,
+            "LearnedSparse must reuse KV cache"
+        );
         let ref_last = &full[(tokens.len() - 1) * vocab..tokens.len() * vocab];
         let max_err = ref_last
             .iter()
             .zip(last.iter())
             .map(|(a, b)| (a - b).abs())
             .fold(0.0f32, f32::max);
-        assert!(max_err < 1e-4, "GLM-5 LearnedSparse parity max_err={max_err}");
+        assert!(
+            max_err < 1e-4,
+            "GLM-5 LearnedSparse parity max_err={max_err}"
+        );
 
         // 2. LightningAttn + Flags::ATTN_RESIDUAL (DAR) persistent state parity.
         let spec = ArchSpec {
@@ -6925,32 +6951,65 @@ mod tests {
         };
         lws.insert("model.embed_tokens.weight", vec![16, 8], ramp(128, 0.2))
             .unwrap();
-        lws.insert("model.norm.weight", vec![8], vec![1.0; 8]).unwrap();
+        lws.insert("model.norm.weight", vec![8], vec![1.0; 8])
+            .unwrap();
         for l in 0..2 {
-            lws.insert(format!("model.layers.{l}.input_layernorm.weight"), vec![8], vec![1.0; 8])
-                .unwrap();
-            lws.insert(format!("model.layers.{l}.post_attention_layernorm.weight"), vec![8], vec![1.0; 8])
-                .unwrap();
+            lws.insert(
+                format!("model.layers.{l}.input_layernorm.weight"),
+                vec![8],
+                vec![1.0; 8],
+            )
+            .unwrap();
+            lws.insert(
+                format!("model.layers.{l}.post_attention_layernorm.weight"),
+                vec![8],
+                vec![1.0; 8],
+            )
+            .unwrap();
             for k in ["q_proj", "k_proj", "v_proj", "o_proj"] {
-                lws.insert(format!("model.layers.{l}.self_attn.{k}.weight"), vec![8, 8], ramp(64, 0.15))
-                    .unwrap();
+                lws.insert(
+                    format!("model.layers.{l}.self_attn.{k}.weight"),
+                    vec![8, 8],
+                    ramp(64, 0.15),
+                )
+                .unwrap();
             }
-            lws.insert(format!("model.layers.{l}.mlp.gate_proj.weight"), vec![16, 8], ramp(128, 0.1))
-                .unwrap();
-            lws.insert(format!("model.layers.{l}.mlp.up_proj.weight"), vec![16, 8], ramp(128, 0.1))
-                .unwrap();
-            lws.insert(format!("model.layers.{l}.mlp.down_proj.weight"), vec![8, 16], ramp(128, 0.1))
-                .unwrap();
+            lws.insert(
+                format!("model.layers.{l}.mlp.gate_proj.weight"),
+                vec![16, 8],
+                ramp(128, 0.1),
+            )
+            .unwrap();
+            lws.insert(
+                format!("model.layers.{l}.mlp.up_proj.weight"),
+                vec![16, 8],
+                ramp(128, 0.1),
+            )
+            .unwrap();
+            lws.insert(
+                format!("model.layers.{l}.mlp.down_proj.weight"),
+                vec![8, 16],
+                ramp(128, 0.1),
+            )
+            .unwrap();
         }
         let leng = ArchForwardEngine::new(cfg, lws);
-        assert!(leng.supports_incremental_kv(), "LightningAttn + DAR must cache state");
+        assert!(
+            leng.supports_incremental_kv(),
+            "LightningAttn + DAR must cache state"
+        );
         let lfull = leng.forward_logits(&tokens).unwrap();
         let mut lcache = SessionCache::new();
         let mut llast = Vec::new();
         for i in 1..=tokens.len() {
-            llast = leng.forward_next_token_cached(&tokens[..i], &mut lcache).unwrap();
+            llast = leng
+                .forward_next_token_cached(&tokens[..i], &mut lcache)
+                .unwrap();
         }
-        assert!(lcache.gdn_cache_hits() > 0, "LightningAttn must reuse persistent state");
+        assert!(
+            lcache.gdn_cache_hits() > 0,
+            "LightningAttn must reuse persistent state"
+        );
         let lref = &lfull[(tokens.len() - 1) * 16..tokens.len() * 16];
         let lerr = lref
             .iter()
@@ -6962,13 +7021,12 @@ mod tests {
 
     #[test]
     fn test_loop_schedule_and_sconv_persistent_state_parity() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../tests/fixtures/inkling2");
+        let dir =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/inkling2");
         let cfg_raw = std::fs::read_to_string(dir.join("config.json")).unwrap();
         let fc = ForwardConfig::from_hf_config_json(&cfg_raw).unwrap();
-        let st =
-            crate::model::safetensors::parse_safetensors_auto(&dir.join("model.safetensors"))
-                .unwrap();
+        let st = crate::model::safetensors::parse_safetensors_auto(&dir.join("model.safetensors"))
+            .unwrap();
         let mut ws = WeightStore::new();
         for info in &st.tensors {
             ws.insert(&info.name, info.shape.clone(), info.read_f32_vec().unwrap())
@@ -6985,7 +7043,9 @@ mod tests {
         let mut cache = SessionCache::new();
         let mut last = Vec::new();
         for i in 1..=tokens.len() {
-            last = eng.forward_next_token_cached(&tokens[..i], &mut cache).unwrap();
+            last = eng
+                .forward_next_token_cached(&tokens[..i], &mut cache)
+                .unwrap();
         }
         assert!(
             cache.gdn_cache_hits() > 0,

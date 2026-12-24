@@ -38,7 +38,11 @@ impl Drop for DeviceBuf {
 
 /// Packs an `[n, k]` row-major `f32` weight matrix into the exact nibble-interleaved
 /// 4-bit layout expected by `launch_gemm_f1_q4` (even `k` = low nibble, odd `k` = high nibble).
-pub(crate) fn pack_q4_for_gpu(w_f32: &[f32], n: usize, k: usize) -> Result<(Vec<u8>, Vec<f16>, Vec<f16>)> {
+pub(crate) fn pack_q4_for_gpu(
+    w_f32: &[f32],
+    n: usize,
+    k: usize,
+) -> Result<(Vec<u8>, Vec<f16>, Vec<f16>)> {
     if w_f32.len()
         != n.checked_mul(k)
             .ok_or_else(|| AirError::Engine("shape overflow".into()))?
@@ -876,7 +880,11 @@ impl MultiLayerMatmulGraph {
             .replay_multilayer_matmul_graph
             .ok_or_else(|| AirError::Hal("replay_multilayer_matmul_graph unavailable".into()))?;
         let hb = f32_to_f16_bytes(hidden_in, self.hidden_dim);
-        cuda_memcpy_htod(self.d_hidden.as_ptr(), hb.as_ptr() as *const c_void, hb.len())?;
+        cuda_memcpy_htod(
+            self.d_hidden.as_ptr(),
+            hb.as_ptr() as *const c_void,
+            hb.len(),
+        )?;
         let rc = unsafe { rep_fn(self.d_pos.as_ptr(), pos as i32, self.streams.compute_stream) };
         if rc != 0 {
             return Err(AirError::Hal(format!(
@@ -1355,8 +1363,12 @@ mod tests {
         if loader.swa_flash_decode.is_some() {
             let (nh, nkv, sl, hd, win) = (2usize, 1usize, 8usize, 16usize, 4usize);
             let q: Vec<f32> = (0..nh * hd).map(|i| (i as f32 * 0.1).sin()).collect();
-            let k: Vec<f32> = (0..nkv * sl * hd).map(|i| (i as f32 * 0.07).cos()).collect();
-            let v: Vec<f32> = (0..nkv * sl * hd).map(|i| (i as f32 * 0.05).sin()).collect();
+            let k: Vec<f32> = (0..nkv * sl * hd)
+                .map(|i| (i as f32 * 0.07).cos())
+                .collect();
+            let v: Vec<f32> = (0..nkv * sl * hd)
+                .map(|i| (i as f32 * 0.05).sin())
+                .collect();
             let sm = 1.0 / (hd as f32).sqrt();
             let mut kv_slot = None;
             GpuKvBuffer::ensure_and_append(
@@ -1376,7 +1388,16 @@ mod tests {
                     .is_err()
             );
             assert!(unsafe {
-                kv_buf.decode(&loader, &q[..hd], sm, 0.0, nh, sl - 1, win, std::ptr::null_mut())
+                kv_buf.decode(
+                    &loader,
+                    &q[..hd],
+                    sm,
+                    0.0,
+                    nh,
+                    sl - 1,
+                    win,
+                    std::ptr::null_mut(),
+                )
             }
             .is_err());
             let gpu = unsafe {
@@ -1417,8 +1438,12 @@ mod tests {
         if loader.gated_deltanet_step.is_some() {
             let (nh, dk, dv) = (2usize, 8usize, 8usize);
             let q: Vec<f32> = (0..nh * dk).map(|i| (i as f32 * 0.1).sin() * 0.2).collect();
-            let k: Vec<f32> = (0..nh * dk).map(|i| (i as f32 * 0.13).cos() * 0.2).collect();
-            let v: Vec<f32> = (0..nh * dv).map(|i| (i as f32 * 0.09).sin() * 0.3).collect();
+            let k: Vec<f32> = (0..nh * dk)
+                .map(|i| (i as f32 * 0.13).cos() * 0.2)
+                .collect();
+            let v: Vec<f32> = (0..nh * dv)
+                .map(|i| (i as f32 * 0.09).sin() * 0.3)
+                .collect();
             let a_log = vec![0.1f32; nh];
             let dt = vec![0.5f32; nh];
             let b = vec![0.2f32; nh];
@@ -1567,7 +1592,13 @@ mod tests {
         };
         let mv = |w: &[f32], inp: &[f32], n: usize, k: usize| -> Vec<f32> {
             (0..n)
-                .map(|r| w[r * k..(r + 1) * k].iter().zip(inp).map(|(a, b)| a * b).sum())
+                .map(|r| {
+                    w[r * k..(r + 1) * k]
+                        .iter()
+                        .zip(inp)
+                        .map(|(a, b)| a * b)
+                        .sum()
+                })
                 .collect()
         };
         let n1 = rms(&x, &ra);
@@ -1589,7 +1620,10 @@ mod tests {
             .zip(&cpu_out)
             .map(|(a, b)| (a - b).abs())
             .fold(0.0f32, f32::max);
-        assert!(max_err < 1e-2, "MultiLayerMatmulGraph MHA parity max_err={max_err}");
+        assert!(
+            max_err < 1e-2,
+            "MultiLayerMatmulGraph MHA parity max_err={max_err}"
+        );
         println!("MATMUL_GRAPH_PROOF h={h} inter={inter} max_err={max_err:.2e}");
         drop(graph);
 
@@ -1651,7 +1685,8 @@ mod tests {
         v_all.extend_from_slice(&v1);
         let l3 = CudaKernelLoader::load_default().unwrap();
         GpuKvBuffer::ensure_and_append(&mut kv_slot, &k0, &v0, &k0, &v0, n_kv, 1, hd).unwrap();
-        GpuKvBuffer::ensure_and_append(&mut kv_slot, &k1, &v1, &k_all, &v_all, n_kv, 2, hd).unwrap();
+        GpuKvBuffer::ensure_and_append(&mut kv_slot, &k1, &v1, &k_all, &v_all, n_kv, 2, hd)
+            .unwrap();
         let q: Vec<f32> = (0..n_kv * hd).map(|i| (i as f32 * 0.11).sin()).collect();
         let sm = 1.0 / (hd as f32).sqrt();
         let o_gpu = unsafe {

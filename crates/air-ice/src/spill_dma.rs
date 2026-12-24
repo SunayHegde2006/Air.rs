@@ -64,7 +64,11 @@ impl Drop for AlignedBuffer {
 #[cfg(target_os = "linux")]
 const O_DIRECT_FLAG: i32 = if cfg!(any(target_arch = "aarch64", target_arch = "arm")) {
     0x10000
-} else if cfg!(any(target_arch = "x86_64", target_arch = "x86", target_arch = "riscv64")) {
+} else if cfg!(any(
+    target_arch = "x86_64",
+    target_arch = "x86",
+    target_arch = "riscv64"
+)) {
     0x4000
 } else {
     0

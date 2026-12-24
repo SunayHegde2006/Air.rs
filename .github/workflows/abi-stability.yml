@@ -71,7 +71,7 @@ jobs:
           #include "air.h"
 
           int main(void) {
-              AirEngineHandle* h = air_engine_init("abi_test.gguf", "{}");
+              AirEngineHandle* h = air_engine_init("tests/fixtures/llama", "{}");
               assert(h != NULL);
               char buf[1024];
               memset(buf, 0, sizeof(buf));
@@ -96,7 +96,7 @@ jobs:
           #include "air.h"
 
           int main() {
-              AirEngineHandle* h = air_engine_init("abi_test.gguf", "{}");
+              AirEngineHandle* h = air_engine_init("tests/fixtures/llama", "{}");
               assert(h != nullptr);
               char buf[1024]{};
               int32_t rc = air_engine_generate(h, "cpp hello", buf, sizeof(buf));

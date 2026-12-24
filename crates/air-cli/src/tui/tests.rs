@@ -219,7 +219,8 @@ fn test_adversarial_regressions_fixed() {
 
 #[test]
 fn test_place_switches_to_real_model() {
-    let fixtures_root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures");
+    let fixtures_root =
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures");
     let mut app = App::new(mock_system(), None);
     app.extra_roots.push(fixtures_root);
     app.refresh_models();
@@ -493,7 +494,12 @@ fn generate_tui_demo_svg() {
     }
     let _ = writeln!(svg, "</svg>");
 
-    let out_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/tui_demo.svg");
+    let out_path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/tui_demo.svg");
     std::fs::write(&out_path, svg).unwrap();
-    println!("WROTE {} bytes to {}", out_path.metadata().unwrap().len(), out_path.display());
+    println!(
+        "WROTE {} bytes to {}",
+        out_path.metadata().unwrap().len(),
+        out_path.display()
+    );
 }
