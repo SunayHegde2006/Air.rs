@@ -23,7 +23,10 @@ cargo binstall air-cli   # or: cargo install air-cli   |   pip install air-rs
 ```
 
 <p align="center">
-  <img src="assets/tui_demo.svg" alt="Air.rs v2.1.0 Interactive 10-View TUI (real ratatui TestBackend capture)" width="100%">
+  <img src="assets/tui_demo.gif" alt="Air.rs v2.1.0 Interactive 10-View TUI VHS demo (opening in Flame Orange #E74D07, loading a model, streaming, toggling /serve)" width="100%">
+</p>
+<p align="center">
+  <sub>Recorded with <a href="https://github.com/charmbracelet/vhs">VHS</a> from the real <code>air-rs v2.1.0</code> release binary (reproduce via <code>vhs assets/demo.tape</code>). Uses the 64-dim <code>tests/fixtures/llama</code> golden fixture (no tokenizer bundled, hence raw <code>token_*</code> output).</sub>
 </p>
 
 > **Honesty first — G1 Physics Gate (real RTX 3060 measurements, no hype charts):** We publish our rejected kernels alongside the verified ones. `gemm_f1_q4_prefill_v2` was **rejected** after executing only **50.0% (2,097,152 / 4,194,304)** of required MMA instructions (columns `[bn+64..bn+128)` left zeroed); `gemm_f1_q4_prefill_v3` executes **100%** of required MMA (`max_diff = 0.000893`, `15886.01 µs`, `1.081 TFLOPS` on `M=512, N=4096, K=4096`).

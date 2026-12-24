@@ -1931,6 +1931,15 @@ impl App {
                     self.request_load_model(p);
                 }
             }
+            "/serve" => {
+                if self.server.model_path.trim().is_empty() {
+                    if let Some(p) = self.loaded_model_path.clone() {
+                        self.server.model_path = p;
+                    }
+                }
+                self.view = View::Server;
+                self.toggle_server();
+            }
             "/schema" => {
                 self.modal = Modal::JsonSchema {
                     buf: if arg.is_empty() {
