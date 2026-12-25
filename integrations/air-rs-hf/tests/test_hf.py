@@ -117,8 +117,9 @@ class TestAirRSHF(unittest.TestCase):
                 mod.Engine = _Engine  # type: ignore[attr-defined]
                 sys.modules["air_rs"] = mod
 
-            tok = AutoTokenizer.from_pretrained("local-model")
-            model = AutoModelForCausalLM.from_pretrained("local-model")
+            fixture_dir = str(Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "llama")
+            tok = AutoTokenizer.from_pretrained(fixture_dir)
+            model = AutoModelForCausalLM.from_pretrained(fixture_dir)
             out_ids = model.generate(prompt="hello", tokenizer=tok, max_new_tokens=8)
             self.assertTrue(len(tok.decode(out_ids[0])) > 0)
         finally:

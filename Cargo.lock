@@ -33,7 +33,7 @@ dependencies = [
  "air-engine",
  "air-hal",
  "air-mie",
- "air-server",
+ "air-rs-server",
  "air-uqe",
  "clap",
  "crossterm",
@@ -75,7 +75,7 @@ version = "2.1.0"
 dependencies = [
  "air-core",
  "air-engine",
- "air-server",
+ "air-rs-server",
  "serde",
  "serde_json",
  "tokio",
@@ -113,13 +113,13 @@ version = "2.1.0"
 dependencies = [
  "air-core",
  "air-engine",
- "air-server",
+ "air-rs-server",
  "pyo3",
  "tokio",
 ]
 
 [[package]]
-name = "air-server"
+name = "air-rs-server"
 version = "2.1.0"
 dependencies = [
  "air-core",

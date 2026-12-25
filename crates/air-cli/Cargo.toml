@@ -27,7 +27,7 @@ air-hal = { version = "2.1.0", path = "../air-hal" }
 air-uqe = { version = "2.1.0", path = "../air-uqe" }
 air-mie = { version = "2.1.0", path = "../air-mie" }
 air-engine = { version = "2.1.0", path = "../air-engine" }
-air-server = { version = "2.1.0", path = "../air-server" }
+air-server = { package = "air-rs-server", version = "2.1.0", path = "../air-server" }
 serde_json.workspace = true
 clap.workspace = true
 ratatui.workspace = true
