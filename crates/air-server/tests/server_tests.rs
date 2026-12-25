@@ -564,13 +564,13 @@ async fn real_tls_handshake_and_https_requests() {
         .add(rustls::pki_types::CertificateDer::from(cert_der))
         .unwrap();
 
-    let client_cfg = rustls::ClientConfig::builder_with_provider(Arc::new(
-        rustls::crypto::ring::default_provider(),
-    ))
-    .with_safe_default_protocol_versions()
-    .unwrap()
-    .with_root_certificates(roots)
-    .with_no_client_auth();
+    #[allow(deprecated)]
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let client_cfg = rustls::ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_root_certificates(roots)
+        .with_no_client_auth();
 
     let connector = TlsConnector::from(Arc::new(client_cfg));
     let tcp = TcpStream::connect(addr).await.expect("connect TCP");

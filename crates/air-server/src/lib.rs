@@ -427,6 +427,8 @@ pub fn load_tls_config(cert_path: &Path, key_path: &Path) -> Result<Arc<rustls::
             ))
         })?;
 
+    #[allow(deprecated)]
+    // rustls 0.23.49 deprecated ring provider; keep ring to avoid pulling aws-lc-rs C deps in v2.1.0.
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let mut tls_config = rustls::ServerConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
