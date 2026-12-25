@@ -305,13 +305,28 @@ def ingest_nightly_perf(source: Path | str | dict[str, Any]) -> list[Signal]:
 def ingest_rustsec(source: Path | str | list[dict[str, Any]] | dict[str, Any]) -> list[Signal]:
     """Ingest RustSec advisories into security signals with CVSS tracking."""
     raw = _load_source(source)
-    advisories = raw.get("advisories", raw) if isinstance(raw, dict) else raw
+    if isinstance(raw, dict):
+        if isinstance(raw.get("advisories"), list):
+            advisories = raw["advisories"]
+        elif isinstance(raw.get("vulnerabilities"), dict):
+            advisories = raw["vulnerabilities"].get("list", [])
+        else:
+            advisories = []
+    elif isinstance(raw, list):
+        advisories = raw
+    else:
+        advisories = []
     signals: list[Signal] = []
-    for adv in advisories:
-        cvss = float(adv.get("cvss", 0.0))
+    for entry in advisories:
+        if not isinstance(entry, dict):
+            continue
+        adv = entry.get("advisory", entry) if isinstance(entry.get("advisory"), dict) else entry
+        pkg = entry.get("package", {}) if isinstance(entry.get("package"), dict) else {}
+        cvss_raw = adv.get("cvss", 0.0)
+        cvss = float(cvss_raw) if isinstance(cvss_raw, (int, float)) else 0.0
         major = bool(adv.get("major_bump", False))
         adv_id = str(adv.get("id", "RUSTSEC-0000-0000"))
-        crate = str(adv.get("crate", "unknown"))
+        crate = str(adv.get("crate") or pkg.get("name") or "unknown")
         category = "security_advisory" if cvss >= 7.0 else ("dependency_major" if major else "dependency_patch_minor")
         signals.append(
             Signal(

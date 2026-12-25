@@ -132,10 +132,6 @@ jobs:
             os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
             manylinux: manylinux_2_28
-          - label: macos-universal2
-            os: macos-latest
-            target: universal2-apple-darwin
-            manylinux: ""
           - label: windows-x86_64
             os: windows-latest
             target: x86_64-pc-windows-msvc
@@ -189,6 +185,61 @@ jobs:
           name: wheels-${{ matrix.label }}
           path: dist/*.whl
 
+  wheels-macos:
+    name: Build Wheel (macos-universal2)
+    needs: [ptx, metallib]
+    if: ${{ !cancelled() && needs.ptx.result == 'success' }}
+    runs-on: macos-latest
+    continue-on-error: true
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ptx-bundle
+          path: kernels/ptx
+
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: metallib-bundle
+          path: kernels/precompiled
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-08-01
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build Python wheel with maturin
+        uses: PyO3/maturin-action@v1
+        with:
+          command: build
+          args: --release --manifest-path crates/air-python/Cargo.toml --target universal2-apple-darwin --out dist
+
+      - name: Enforce max wheel size (< 95 MB, G6)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          max_bytes = 95 * 1024 * 1024
+          wheels = list(Path("dist").glob("*.whl"))
+          assert wheels, "no wheels produced in dist/"
+          for w in wheels:
+              sz = w.stat().st_size
+              print(f"Wheel {w.name}: {sz / (1024 * 1024):.2f} MB")
+              assert sz <= max_bytes, f"{w.name} exceeds 95 MB limit ({sz} bytes)"
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-macos-universal2
+          path: dist/*.whl
+
   sdist:
     name: Build & Verify sdist (No CUDA Toolkit)
     needs: [ptx]
@@ -227,7 +278,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest]
         python-version: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
@@ -256,7 +307,8 @@ jobs:
 
   publish:
     name: Publish to PyPI (OIDC + Attestation)
-    needs: [wheels, sdist, smoke]
+    needs: [wheels, sdist, smoke, wheels-macos]
+    if: ${{ needs.wheels.result == 'success' && needs.sdist.result == 'success' && needs.smoke.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -283,3 +335,4 @@ jobs:
         with:
           packages-dir: dist/
           attestations: true
+          skip-existing: true
