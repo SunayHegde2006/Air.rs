@@ -12,7 +12,7 @@ kernel void deltanet_recurrence(
     constant uint& d_v [[buffer(7)]],
     constant float& alpha [[buffer(8)]],
     constant float& beta [[buffer(9)]],
-    uint gid [[thread_position_in_grid]]
+    uint3 gid [[thread_position_in_grid]]
 ) {
     uint head = gid.x;
     const device float* q_h = q + head * d_k;
@@ -46,7 +46,7 @@ kernel void rms_norm(
     device float* out [[buffer(2)]],
     constant uint& dim [[buffer(3)]],
     constant float& eps [[buffer(4)]],
-    uint gid [[thread_position_in_grid]]
+    uint3 gid [[thread_position_in_grid]]
 ) {
     uint row = gid.x;
     const device float* x = in + row * dim;
@@ -66,7 +66,7 @@ kernel void silu_mul(
     const device float* gate [[buffer(0)]],
     const device float* up [[buffer(1)]],
     device float* out [[buffer(2)]],
-    uint gid [[thread_position_in_grid]]
+    uint3 gid [[thread_position_in_grid]]
 ) {
     uint idx = gid.x;
     float g = gate[idx];
