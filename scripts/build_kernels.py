@@ -138,6 +138,9 @@ def build_cuda_kernels():
         if tmp_cubin.exists():
             tmp_cubin.unlink()
     print(f"  ✓ Portable PTX bundle created: {bundle_c80} ({bundle_c80.stat().st_size} bytes)")
+    hal_kernels = Path("crates/air-hal/kernels")
+    hal_kernels.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(bundle_c80, hal_kernels / "compute_80.ptx")
 
 
 def build_wgsl_kernels():

@@ -6,7 +6,7 @@ use std::os::raw::c_void;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-const PTX_COMPUTE_80: &[u8] = include_bytes!("../../../../kernels/ptx/compute_80.ptx");
+const PTX_COMPUTE_80: &[u8] = include_bytes!("../../kernels/compute_80.ptx");
 
 pub struct PtxKernelBundle {
     module: ffi::CuModule,

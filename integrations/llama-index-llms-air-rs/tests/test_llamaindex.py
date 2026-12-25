@@ -114,7 +114,8 @@ class TestLlamaIndexAirRS(unittest.TestCase):
                 mod.Engine = _Engine  # type: ignore[attr-defined]
                 sys.modules["air_rs"] = mod
 
-            llm = AirRS(model_path="qwen.gguf", use_local_engine=True, max_tokens=8)
+            fixture_dir = str(Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "llama")
+            llm = AirRS(model_path=fixture_dir, use_local_engine=True, max_tokens=8)
             resp = llm.complete("test")
             self.assertTrue(len(resp.text) > 0)
         finally:

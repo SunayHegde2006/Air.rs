@@ -142,7 +142,8 @@ class TestOpenAIShim(unittest.TestCase):
                 mod.Engine = _Engine  # type: ignore[attr-defined]
                 sys.modules["air_rs"] = mod
 
-            client = OpenAI(model_path="model.gguf", use_local_engine=True)
+            fixture_dir = str(Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "llama")
+            client = OpenAI(model_path=fixture_dir, use_local_engine=True)
             resp = client.chat.completions.create(
                 model="air-model",
                 messages=[{"role": "user", "content": "hi"}],

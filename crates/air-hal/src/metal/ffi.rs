@@ -3,8 +3,7 @@ use libloading::Library;
 use std::ffi::CStr;
 use std::os::raw::{c_char, c_int, c_uint, c_void};
 
-pub const METAL_KERNELS_SOURCE: &str =
-    include_str!("../../../../kernels/src/metal/air_kernels.metal");
+pub const METAL_KERNELS_SOURCE: &str = include_str!("../../kernels/air_kernels.metal");
 
 pub type FnMtlCreateSystemDefaultDevice = unsafe extern "C" fn() -> *mut c_void;
 pub type FnObjcGetClass = unsafe extern "C" fn(*const c_char) -> *mut c_void;
